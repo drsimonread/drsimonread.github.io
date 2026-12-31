@@ -1,0 +1,297 @@
+{
+  "format": "structured-proof 0.1",
+  "title": "π is transcendental",
+  "leanFile": "pi-transcendental.lean",
+  "checkedWith": "Lean v4.38.0-rc2 and the Mathlib that came with it on live.lean-lang.org",
+  "setting": [
+    "Some numbers are roots of polynomials with whole-number coefficients: $\\sqrt{2}$ is a root of $x^2 - 2$. Lindemann showed in 1882 that $\\pi$ is not one of them, which also showed that nobody can square the circle with ruler and compasses.",
+    "Most of this proof is short, and rests on Mathlib theorems that it names without opening. The hard part is step 4. There the page follows Mathlib's own proof of the Lindemann-Weierstrass theorem as an outline, with the Mathlib code beside each step. Nothing here goes down to how Lean defines the real numbers. Mathlib already holds this theorem as Real.transcendental_pi; this version exists to show the argument."
+  ],
+  "definitions": [
+    {
+      "id": "algebraic",
+      "term": "algebraic",
+      "text": "A real or complex number $x$ is algebraic if $p(x) = 0$ for some polynomial $p$ with integer coefficients, other than the zero polynomial.",
+      "library": [
+        {
+          "name": "IsAlgebraic",
+          "statement": "def IsAlgebraic.{u, v} : (R : Type u) →\n  {A : Type v} → [inst : CommRing R] → [inst_1 : Ring A] → [Algebra R A] → A → Prop :=\nfun R {A} [CommRing R] [Ring A] [Algebra R A] x => ∃ p, p ≠ 0 ∧ (Polynomial.aeval x) p = 0"
+        }
+      ]
+    },
+    {
+      "id": "transcendental",
+      "term": "transcendental",
+      "text": "A number is transcendental if it is not [[def:algebraic]].",
+      "library": [
+        {
+          "name": "Transcendental",
+          "statement": "def Transcendental.{u, v} : (R : Type u) →\n  {A : Type v} → [inst : CommRing R] → [inst_1 : Ring A] → [Algebra R A] → A → Prop :=\nfun R {A} [CommRing R] [Ring A] [Algebra R A] x => ¬IsAlgebraic R x"
+        }
+      ]
+    }
+  ],
+  "theorem": {
+    "text": "$\\pi$ is transcendental.",
+    "lean": "pi_transcendental"
+  },
+  "steps": [
+    {
+      "id": "1",
+      "claim": "It suffices to assume that $\\pi$ is algebraic and to reach a contradiction.",
+      "proof": "By the definition of [[def:transcendental]]."
+    },
+    {
+      "id": "2",
+      "claim": "$\\pi i$ is algebraic.",
+      "lean": "pi_mul_i_algebraic",
+      "steps": [
+        {
+          "id": "2.1",
+          "claim": "$\\pi$ is algebraic as a complex number.",
+          "proof": "By [[1]], $\\pi$ is a root of some integer polynomial as a real number. The same polynomial has the same root among the complex numbers.",
+          "lean": "pi_complex_algebraic",
+          "library": [
+            {
+              "name": "IsAlgebraic.algebraMap",
+              "says": "Being algebraic survives the move from a smaller number system to a larger one.",
+              "statement": "@IsAlgebraic.algebraMap : ∀ {R : Type u_1} {S : Type u_3} {A : Type u_2} [inst : CommRing R] [inst_1 : CommRing S]\n  [inst_2 : Ring A] [inst_3 : Algebra R A] [inst_4 : Algebra R S] [inst_5 : Algebra S A] [IsScalarTower R S A] {a : S},\n  IsAlgebraic R a → IsAlgebraic R ((algebraMap S A) a)"
+            }
+          ]
+        },
+        {
+          "id": "2.2",
+          "claim": "$i$ is algebraic.",
+          "proof": "$i^2 = -1$ and $-1$ is algebraic, so $i$ is algebraic. (Put plainly, $i$ is a root of $x^2 + 1$.)",
+          "lean": "i_algebraic",
+          "library": [
+            {
+              "name": "Complex.I_sq",
+              "statement": "Complex.I_sq : Complex.I ^ 2 = -1"
+            },
+            {
+              "name": "IsAlgebraic.of_pow",
+              "says": "If some power of a number is algebraic, so is the number.",
+              "statement": "@IsAlgebraic.of_pow : ∀ {R : Type u_1} {A : Type u_2} [inst : CommRing R] [inst_1 : Ring A] [inst_2 : Algebra R A]\n  {r : A} {n : ℕ}, 0 < n → IsAlgebraic R (r ^ n) → IsAlgebraic R r"
+            }
+          ]
+        },
+        {
+          "id": "2.3",
+          "qed": true,
+          "claim": "Q.E.D.",
+          "note": "The library theorem here is not a small one: showing that a product of algebraic numbers is algebraic takes real algebra, and Mathlib does it for us.",
+          "proof": "The product of two algebraic numbers is algebraic. Apply this to [[2.1]] and [[2.2]].",
+          "library": [
+            {
+              "name": "IsAlgebraic.mul",
+              "says": "The product of two algebraic numbers is algebraic.",
+              "statement": "@IsAlgebraic.mul : ∀ {R : Type u_1} {S : Type u_2} [inst : CommRing R] [inst_1 : CommRing S] [inst_2 : Algebra R S]\n  [NoZeroDivisors R] {a b : S}, IsAlgebraic R a → IsAlgebraic R b → IsAlgebraic R (a * b)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "claim": "$\\pi i \\ne 0$.",
+      "proof": "Neither $\\pi$ nor $i$ is zero.",
+      "lean": "pi_mul_i_ne_zero",
+      "library": [
+        {
+          "name": "Real.pi_ne_zero",
+          "statement": "Real.pi_ne_zero : Real.pi ≠ 0"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "claim": "$e^{\\pi i}$ is transcendental.",
+      "note": "All the difficulty of the theorem lives here. The steps inside follow Mathlib's proof, which follows Jacobson's textbook. They are an outline: the two halves of the argument, the algebraic reduction and the analytic estimate, are stated but not opened.",
+      "lean": "exp_pi_mul_i_transcendental",
+      "steps": [
+        {
+          "id": "4.1",
+          "claim": "(Hermite-Lindemann) If $a$ is algebraic and $a \\ne 0$, then $e^{a}$ is transcendental.",
+          "lean": "hermite_lindemann",
+          "library": [
+            {
+              "name": "Complex.transcendental_exp",
+              "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+              "says": "Mathlib's own version of this step. The Lean proof shown above is copied from it, with the names changed.",
+              "statement": "@Complex.transcendental_exp : ∀ {a : ℂ}, a ≠ 0 → IsAlgebraic ℤ a → Transcendental ℤ (Complex.exp a)"
+            }
+          ],
+          "steps": [
+            {
+              "id": "4.1.1",
+              "claim": "(Lindemann-Weierstrass) If $u_1, \\dots, u_m$ are distinct algebraic numbers, then $e^{u_1}, \\dots, e^{u_m}$ are linearly independent over the algebraic numbers: if $v_1 e^{u_1} + \\dots + v_m e^{u_m} = 0$ with every $v_i$ algebraic, then every $v_i$ is 0.",
+              "note": "The Lean code here only restates Mathlib's theorem, so that Lean confirms the statement is the one Mathlib proves. The steps inside describe Mathlib's proof and quote its code; they are not proved again.",
+              "lean": "lindemann_weierstrass",
+              "library": [
+                {
+                  "name": "Complex.linearIndependent_exp",
+                  "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                  "statement": "@Complex.linearIndependent_exp : ∀ {ι : Type u_1} (u : ι → ℂ),\n  (∀ (i : ι), IsAlgebraic ℚ (u i)) →\n    Function.Injective u → LinearIndependent ↥(integralClosure ℚ ℂ) fun i => Complex.exp (u i)"
+                }
+              ],
+              "steps": [
+                {
+                  "id": "4.1.1.1",
+                  "claim": "It suffices to assume that $v_1 e^{u_1} + \\dots + v_m e^{u_m} = 0$ with some $v_i \\ne 0$, and to reach a contradiction.",
+                  "proof": "This is what linear independence means.",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 88 to 92",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  -- Start of proof of theorem 4.22 (Jacobson, p. 281).\n  refine linearIndependent_iff_linearIndepOn_finset.mpr fun s ↦\n    Fintype.linearIndependent_iff.mpr fun v h ↦ ?_\n  -- Assume v is not identically zero.\n  by_contra v0"
+                    }
+                  ]
+                },
+                {
+                  "id": "4.1.1.2",
+                  "claim": "(Algebraic reduction) There are an integer $w \\ne 0$, integers $w_1, \\dots, w_l$ and integer polynomials $p_1, \\dots, p_l$, each with a nonzero constant term, such that $w + \\sum_j w_j \\sum_{r} e^{r} = 0$, where the inner sum runs over the complex roots $r$ of $p_j$.",
+                  "note": "This is the algebraic half of the argument, and this page doesn't open it. Mathlib describes its method as Galois invariance in a group algebra. The effect is that the exponentials now appear only summed over all the roots of a polynomial, and all the coefficients are integers.",
+                  "proof": "Apply Mathlib's reduction theorem to the relation assumed in [[4.1.1.1]].",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 93 to 99",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  -- This implies we have a similar sum `w + ∑ p, w' p • ∑ u ∈ p.aroots ℂ, exp u = 0` where\n  -- `w` and `w' p` are integers, `w ≠ 0`, and the `p` in the support of `w'` are integral\n  -- polynomials with nonzero constant coefficients.\n  obtain ⟨w, w0, w'', p0, h⟩ :=\n    LindemannWeierstrass.exists_add_sum_map_aroots_eq_zero (ι := s)\n      expMonoidHom (u ·) (hu · |>.isIntegral) (u_inj.comp Subtype.val_injective)\n      (v ·) (v · |>.prop) (by simpa [funext_iff] using v0) (by simpa [Algebra.smul_def] using h)"
+                    },
+                    {
+                      "name": "LindemannWeierstrass.exists_add_sum_map_aroots_eq_zero",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/AlgebraicPart.lean",
+                      "statement": "@LindemannWeierstrass.exists_add_sum_map_aroots_eq_zero : ∀ {ι : Type u_1} [inst : Fintype ι] {S : Type u_2}\n  [inst_1 : Field S] [inst_2 : CharZero S] [IsAlgClosed S] (φ : Multiplicative S →* S) (u : ι → S),\n  (∀ (i : ι), IsIntegral ℚ (u i)) →\n    Function.Injective u →\n      ∀ (v : ι → S),\n        (∀ (i : ι), IsIntegral ℚ (v i)) →\n          v ≠ 0 →\n            ∑ i, v i * φ (Multiplicative.ofAdd (u i)) = 0 →\n              ∃ w,\n                w ≠ 0 ∧\n                  ∃ w',\n                    (∀ p ∈ w'.support, Polynomial.eval 0 p ≠ 0) ∧\n                      (↑w +\n                          w'.sum fun p c => c • (Multiset.map (fun x => φ (Multiplicative.ofAdd x)) (p.aroots S)).sum) =\n                        0"
+                    }
+                  ]
+                },
+                {
+                  "id": "4.1.1.3",
+                  "claim": "(Analytic estimate) Let $P$ be the product of the $p_j$ from [[4.1.1.2]]. There is a constant $c$ such that, for every prime $q > |P(0)|$, there are an integer $n$ that $q$ does not divide and an integer polynomial $g$ of degree at most $q \\deg P$ with $|n e^{r} - q\\,g(r)| \\le c^{q}/(q-1)!$ for every complex root $r$ of $P$.",
+                  "note": "This is the analytic half, and this page doesn't open it either. Mathlib writes the error as an integral, using integration by parts, and bounds the integral. Its comments say this part follows the proof on Wikipedia, where Jacobson uses the power series of $e^{x}$.",
+                  "proof": "Apply Mathlib's estimate to $P$, whose constant term is not 0 because no $p_j$ has constant term 0.",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 120 to 125",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  -- Now there exists a constant `c : ℝ`, such that for each prime `p > |P₀|` we have `nₚ : ℤ` and\n  -- `gₚ : ℤ[X]` such that\n  -- * `p` does not divide `nₚ`\n  -- * `deg(gₚ) ≤ p * deg(f) - 1` (`≤ p * deg(f)` is sufficient)\n  -- * all complex roots `r` of `P` satisfy `|nₚ * exp r - p * gₚ(r)| ≤ c ^ p / (p - 1)!`\n  obtain ⟨c, hc'⟩ := LindemannWeierstrass.exp_polynomial_approx P P0"
+                    },
+                    {
+                      "name": "LindemannWeierstrass.exp_polynomial_approx",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/AnalyticalPart.lean",
+                      "statement": "LindemannWeierstrass.exp_polynomial_approx : ∀ (f : Polynomial ℤ),\n  Polynomial.eval 0 f ≠ 0 →\n    ∃ c,\n      ∀ p > (Polynomial.eval 0 f).natAbs,\n        Nat.Prime p →\n          ∃ nₚ,\n            ¬↑p ∣ nₚ ∧\n              ∃ gₚ,\n                gₚ.natDegree ≤ p * f.natDegree - 1 ∧\n                  ∀ {r : ℂ},\n                    r ∈ f.aroots ℂ → ‖nₚ • Complex.exp r - p • (Polynomial.aeval r) gₚ‖ ≤ c ^ p / ↑(p - 1).factorial"
+                    }
+                  ]
+                },
+                {
+                  "id": "4.1.1.4",
+                  "claim": "We can choose a prime $q$ that is larger than $|P(0)|$, $|k|$ and $|w|$, where $k$ is the leading coefficient of $P$, and so large that $L\\,(|k|^{\\deg P} c)^{q}/(q-1)! < 1$. Here $L$ is the sum, over all $j$, of $|w_j|$ times the number of roots of $p_j$.",
+                  "proof": "There are infinitely many primes, and $x^{q}/(q-1)!$ tends to 0 as $q$ grows, whatever $x$ is.",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 126 to 142",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  -- Let `L` be the sum of the coefficient norms, weighted by the number of roots.\n  let L := ∑ j, ‖w' j‖ * ((p j).aroots ℂ).card\n  -- Now there exists a sufficiently large prime `q` such that\n  -- `L * (‖k‖ ^ P.natDegree * c) ^ q / (q - 1)! < 1`.\n  let N := max (P.eval 0).natAbs (max k.natAbs w.natAbs)\n  obtain ⟨q, hqN, prime_q, hq⟩ : ∃ q : ℕ, N < q ∧ Nat.Prime q ∧\n      L * (‖k‖ ^ P.natDegree * c) ^ q / (q - 1)! < 1 := by\n    have (x : ℝ) : Filter.Tendsto (fun n ↦ x ^ n / (n - 1)!) .atTop (nhds 0) := by\n      rw [← Filter.tendsto_add_atTop_iff_nat 1]\n      simpa [pow_succ', mul_div_assoc] using\n        (FloorSemiring.tendsto_pow_div_factorial_atTop x).const_mul x\n    simpa only [Nat.succ_le_iff, mul_div_assoc] using\n      Filter.Frequently.forall_exists_of_atTop\n        ((Filter.frequently_atTop.mpr Nat.exists_infinite_primes).and_eventually <|\n          Filter.Tendsto.eventually_lt_const (u := 1) (by simp)\n            ((this (‖k‖ ^ P.natDegree * c)).const_mul L))\n        (N + 1)"
+                    }
+                  ]
+                },
+                {
+                  "id": "4.1.1.5",
+                  "claim": "Take $n$ and $g$ from [[4.1.1.3]] for this $q$, and let $t = q \\deg P$. For each $j$, the number $s_j = k^{t} \\sum_{r} g(r)$, summed over the roots $r$ of $p_j$, is an integer.",
+                  "proof": "A symmetric expression in the roots of an integer polynomial can be written in terms of its coefficients (the fundamental theorem of symmetric polynomials). Multiplying by $k^{t}$ clears the denominators, because the leading coefficient of $p_j$ divides $k$ and $g$ has degree at most $t$.",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 147 to 156",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  let t := P.natDegree * q\n  -- Now `k` is a nonzero integer such that for every `j`,\n  -- `k ^ t * ∑ u ∈ (p j).aroots ℂ, gp u` is an integer.\n  -- Let `sz` be the vector such that `sz j` is that corresponding integer.\n  choose sz hsz using fun j ↦\n    pow_smul_sum_map_aroots_aeval_mem_range_algebraMap (A := ℂ)\n      (p j) gp k t (sz_h j) hgp (IsAlgClosed.splits _)\n  replace hsz : k ^ t • ∑ j, w' j • (((p j).aroots ℂ).map fun x => gp.aeval x).sum =\n      algebraMap ℤ ℂ (∑ j, w' j • sz j) := by\n    simp_rw [smul_sum, smul_comm (k ^ t), ← hsz, map_sum, map_zsmul]"
+                    }
+                  ]
+                },
+                {
+                  "id": "4.1.1.6",
+                  "claim": "The integer $M = k^{t} n w + q \\sum_j w_j s_j$ has $|M| < 1$, so $M = 0$.",
+                  "proof": "Multiply the relation in [[4.1.1.2]] by $k^{t} n$ and use [[4.1.1.5]] to get $M = k^{t} \\sum_j w_j \\sum_{r} \\bigl(q\\,g(r) - n e^{r}\\bigr)$. By [[4.1.1.3]], each term of the inner sum is at most $c^{q}/(q-1)!$ in size, so $|M| \\le L\\,(|k|^{\\deg P} c)^{q}/(q-1)!$. That is less than 1 by the choice of $q$ in [[4.1.1.4]], and the only integer that small is 0.",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 178 to 204",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  -- And, as we've taken `q` sufficiently large, `‖k ^ t * n * w + q * ∑ j, w' j • sz j‖ < 1`.\n  have H := calc\n    ‖((k ^ t * n * w + q * ∑ j, w' j • sz j : ℤ) : ℂ)‖\n    _ = ‖k ^ t • ∑ j, w' j • (((p j).aroots ℂ).map fun x => q • gp.aeval x - n • exp x).sum‖ := by\n      rw [H']\n    _ = ‖k ^ t‖ * ‖∑ j, w' j • (((p j).aroots ℂ).map fun x => q • gp.aeval x - n • exp x).sum‖ := by\n      rw [norm_smul]\n    _ ≤ ‖k ^ t‖ * ∑ j, ‖w' j‖ *\n        (Multiset.map (fun x ↦ ‖q • (aeval x) gp - n • cexp x‖) ((p j).aroots ℂ)).sum := by\n      grw [norm_sum_le]\n      simp_rw [norm_smul]\n      gcongr\n      grw [norm_multiset_sum_le]\n      rw [Multiset.map_map, Function.comp_def]\n    _ ≤ ‖k ^ t‖ * ∑ j, ‖w' j‖ * (((p j).aroots ℂ).map fun _ => c ^ q / ↑(q - 1)!).sum := by\n      gcongr\n      refine Multiset.sum_map_le_sum_map _ _ fun x hx => ?_\n      rw [norm_sub_rev]\n      exact hc (mem_aroots hx)\n    _ = L * (‖k‖ ^ P.natDegree * c) ^ q / (q - 1)! := by\n      simp_rw [norm_pow, Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul,\n        ← mul_assoc, ← sum_mul]\n      ring\n    _ < 1 := hq\n  -- The left-hand side is an integer with norm less than one, so is zero. Since the second term\n  -- is a multiple of `q`, so is the first term.\n  rw [norm_intCast, ← Int.cast_abs, ← Int.cast_one, Int.cast_lt, Int.abs_lt_one_iff] at H"
+                    }
+                  ]
+                },
+                {
+                  "id": "4.1.1.7",
+                  "claim": "$q$ divides $k^{t} n w$.",
+                  "proof": "By [[4.1.1.6]], $k^{t} n w = -q \\sum_j w_j s_j$, and the sum is an integer by [[4.1.1.5]].",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 205 to 207",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  replace H : q ∣ (k ^ t * n * w).natAbs := by\n    rw [← Int.ofNat_dvd_left, ← Int.dvd_add_self_mul, H]\n    exact dvd_zero _"
+                    }
+                  ]
+                },
+                {
+                  "id": "4.1.1.8",
+                  "qed": true,
+                  "claim": "Q.E.D.",
+                  "proof": "A prime that divides a product divides one of its factors, so by [[4.1.1.7]] $q$ divides $k$, $n$ or $w$. But $k$ and $w$ are not 0 and $q$ is larger than both $|k|$ and $|w|$ by [[4.1.1.4]], and $q$ does not divide $n$ by [[4.1.1.3]]. This is the contradiction that [[4.1.1.1]] asked for.",
+                  "library": [
+                    {
+                      "name": "Complex.linearIndependent_exp, lines 208 to 214",
+                      "where": "Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+                      "statement": "  -- But `q` is prime and divides none of the factors, so we have our contradiction.\n  simp_rw [Int.natAbs_mul, prime_q.dvd_mul, Int.natAbs_pow] at H\n  obtain (H | H) | H := H\n  · order [Nat.le_of_dvd (Int.natAbs_pos.mpr k0) <| prime_q.dvd_of_dvd_pow H]\n  · rw [← Int.ofNat_dvd_left] at H\n    contradiction\n  · order [Nat.le_of_dvd (Int.natAbs_pos.mpr w0) H]"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "4.1.2",
+              "qed": true,
+              "claim": "Q.E.D.",
+              "proof": "Suppose $e^{a}$ were algebraic. The numbers $a$ and $0$ are distinct and algebraic, so by [[4.1.1]] the numbers $e^{a}$ and $e^{0} = 1$ are linearly independent over the algebraic numbers. But $1 \\cdot e^{a} + (-e^{a}) \\cdot 1 = 0$, and the coefficients $1$ and $-e^{a}$ are algebraic and not both 0."
+            }
+          ]
+        },
+        {
+          "id": "4.2",
+          "qed": true,
+          "claim": "Q.E.D.",
+          "proof": "Take $a = \\pi i$ in [[4.1]]. It is algebraic by [[2]] and not zero by [[3]]."
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "claim": "$e^{\\pi i}$ is algebraic.",
+      "proof": "Euler's identity says $e^{\\pi i} = -1$, and $-1$ is a root of $x + 1$.",
+      "lean": "exp_pi_mul_i_algebraic",
+      "library": [
+        {
+          "name": "Complex.exp_pi_mul_I",
+          "says": "Euler's identity.",
+          "statement": "Complex.exp_pi_mul_I : Complex.exp (↑Real.pi * Complex.I) = -1"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "qed": true,
+      "claim": "Q.E.D.",
+      "proof": "[[4]] and [[5]] contradict each other, so the assumption made in [[1]] is false.",
+      "lean": "pi_transcendental"
+    }
+  ],
+  "credits": "Proof layout by Simon Read and Claude (Claude Fable 5.2). The theorem is Lindemann's (1882).",
+  "sources": [
+    {
+      "text": "Step 4 follows, and quotes, the Lean proof of the Lindemann-Weierstrass theorem in Mathlib, by Yuyang Zhao (Apache 2.0 licence), at commit 43bfceb: Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean",
+      "url": "https://github.com/leanprover-community/mathlib4/blob/43bfceb67f4c620c1ea865a0cbdf5c63440dec74/Mathlib/NumberTheory/Transcendental/Lindemann/Basic.lean"
+    },
+    {
+      "text": "Mathlib's proof names its own source as N. Jacobson, \"Basic Algebra I\" (1974), section 4.12."
+    }
+  ]
+}
