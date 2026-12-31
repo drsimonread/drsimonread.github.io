@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lamport proof viewer</title>
+<meta name="claude:search" content="A prototype viewer for structured proofs in Leslie Lamport's hierarchical style. It shows a proof that pi is transcendental as numbered steps that open level by level, with links between steps, the Lean 4 code for each step and the Mathlib theorems each step rests on. Navy and gold, plain layout. Also called a proof outline or proof browser.">
+<style>
+/* Plan: one light theme in the SMCM palette; a single reading column; nesting shown by indent and a rule. */
+:root {
+  color-scheme: light;
+  --navy: #00205C;
+  --gold: #F3C10D;
+  --white: #FFFFFF;
+  --light-blue: #59B7E2;
+  --light-grey: #D6D1CA;
+  --red: #D0343A;
+  --body-font: Arial, Helvetica, sans-serif;
+  --code-font: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+* { box-sizing: border-box; }
+html { background: var(--white); }
+body { margin: 0; overflow-wrap: anywhere; background: var(--white); color: var(--navy); font-family: var(--body-font); font-size: 1rem; line-height: 1.5; }
+a { color: var(--navy); text-decoration: underline; text-underline-offset: 0.15em; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<style>
+header { background: var(--navy); color: var(--white); border-bottom: 6px solid var(--gold); padding: 20px 16px; }
+header .inner, main, footer { max-width: 46rem; margin: 0 auto; }
+header h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; text-wrap: balance; }
+header p { margin: 8px 0 0; }
+main { padding: 8px 16px 96px; }
+h2 { font-size: 1.25rem; margin: 28px 0 8px; text-wrap: balance; }
+p { margin: 8px 0; }
+ul { margin: 8px 0; padding-left: 1.4rem; }
+</style>
+<header>
+  <div class="inner">
+    <h1 id="page-title">Structured proof viewer</h1>
+    <p>A proof you can read at any depth. Open a step to see why it holds. This is a draft of a prototype.</p>
+  </div>
+</header>
+
+<main>
+<p id="status" role="status">Loading the proof…</p>
+
+<style>
+.notice { border-left: 6px solid var(--gold); background: var(--white); padding: 4px 12px; margin: 16px 0; }
+.problems { border: 2px solid var(--red); padding: 4px 12px; margin: 16px 0; color: var(--red); }
+.problems h2 { margin-top: 8px; color: var(--red); }
+.pill { display: inline-block; font-size: 0.85rem; line-height: 1.3; padding: 1px 8px; border-radius: 999px; background: var(--light-blue); color: var(--navy); white-space: nowrap; }
+.pill.words { background: var(--light-grey); }
+.pill.library { background: var(--navy); color: var(--white); }
+select { font: inherit; color: var(--navy); background: var(--white); border: 2px solid var(--navy); border-radius: 4px; padding: 6px 8px; min-height: 44px; max-width: 100%; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 0; font-weight: bold; }
+</style>
+<div class="picker" id="picker-row" hidden>
+  <label for="proof-picker">Proof:</label>
+  <select id="proof-picker"></select>
+</div>
+<section id="about" hidden>
+  <div class="notice">
+    <p><strong>What is checked.</strong> <span class="pill">Lean</span> marks a step with Lean code behind it, which Lean has checked. <span class="pill library">Mathlib</span> marks a step that rests on Lean's mathematics library: either a theorem the proof uses without opening, or a quoted piece of Mathlib's own proof. Mathlib's code is checked when Mathlib is built, not by this page. The words are an explanation written for people. Nothing checks the words, so read them critically.</p>
+    <p id="checked-with"></p>
+  </div>
+  <div id="problems"></div>
+</section>
+
+<section id="setting" hidden aria-labelledby="setting-heading">
+  <h2 id="setting-heading">Background</h2>
+  <div id="setting-text"></div>
+</section>
+
+<style>
+.definition { border-top: 1px solid var(--light-grey); padding: 8px 0; }
+.definition .term { font-weight: bold; }
+.target { background: var(--gold); }
+.links { font-size: 0.95rem; margin: 6px 0; }
+.links a, a.ref { white-space: nowrap; }
+details.lean { margin: 8px 0; }
+details.lean > summary { cursor: pointer; font-size: 0.95rem; padding: 4px 0; }
+pre { margin: 6px 0 0; padding: 10px 12px; background: var(--light-grey); color: var(--navy); font-family: var(--code-font); font-size: 0.85rem; line-height: 1.45; overflow-x: auto; }
+</style>
+<section id="definitions" hidden aria-labelledby="definitions-heading">
+  <h2 id="definitions-heading">Definitions</h2>
+  <div id="definition-list"></div>
+</section>
+
+<style>
+.theorem { border: 2px solid var(--navy); padding: 4px 14px 8px; margin-top: 8px; }
+</style>
+<section id="theorem" hidden aria-labelledby="theorem-heading">
+  <h2 id="theorem-heading">Theorem</h2>
+  <div class="theorem" id="theorem-box"></div>
+</section>
+
+<style>
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
+button { font: inherit; color: var(--white); background: var(--navy); border: 2px solid var(--navy); border-radius: 4px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
+button[aria-pressed="true"] { background: var(--gold); color: var(--navy); font-weight: bold; }
+.controls label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.controls input { width: 1.25rem; height: 1.25rem; accent-color: var(--navy); }
+details.step { border-top: 1px solid var(--light-grey); }
+details.step > summary { cursor: pointer; padding: 10px 4px; display: block; list-style: none; }
+details.step > summary::-webkit-details-marker { display: none; }
+details.step > summary::before { content: "+"; display: inline-block; width: 1.2rem; font-weight: bold; }
+details.step[open] > summary::before { content: "\2212"; }
+.label { font-weight: bold; white-space: nowrap; margin-right: 4px; }
+.step-body { margin: 0 0 12px 8px; padding-left: 12px; border-left: 4px solid var(--light-blue); }
+@media (max-width: 600px) { .step-body { margin-left: 2px; padding-left: 8px; border-left-width: 3px; } }
+mjx-container { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+.proof-word { font-weight: bold; font-size: 0.85rem; letter-spacing: 0.04em; }
+#back { position: fixed; left: 16px; bottom: 16px; max-width: calc(100% - 32px); box-shadow: 0 0 0 3px var(--white); }
+</style>
+<section id="proof" hidden aria-labelledby="proof-heading">
+  <h2 id="proof-heading">Proof</h2>
+  <div class="controls" id="controls" role="group" aria-label="How much of the proof to show"></div>
+  <div class="controls">
+    <label for="open-lean"><input type="checkbox" id="open-lean"> Open every Lean block</label>
+  </div>
+  <div id="steps"></div>
+</section>
+<button type="button" id="back" hidden></button>
+</main>
+
+<style>
+footer { padding: 16px; border-top: 1px solid var(--light-grey); font-size: 0.95rem; }
+</style>
+<footer>
+  <p id="credits"></p>
+  <ul id="sources"></ul>
+  <p>The layout follows Leslie Lamport, <a href="https://microsoft.com/en-us/research/wp-content/uploads/2016/12/How-to-Write-a-21st-Century-Proof.pdf">"How to Write a 21st Century Proof" (free PDF from Microsoft Research)</a>. Viewer by Simon Read and Claude (Claude Fable 5.2).</p>
+</footer>
+
+<script>
+window.MathJax = { tex: { inlineMath: [["$", "$"]] }, startup: { typeset: false } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script>
+"use strict";
+
+// The viewer reads files that sit beside this page: a proof (JSON) and the
+// Lean source it names. To offer another proof, add it to PROOFS.
+const PROOFS = [
+  { file: "pi-transcendental-proof.json", label: "\u03C0 is transcendental" }
+];
+
+let proof;       // the parsed data file
+let leanBlocks;  // Lean declaration name -> its source text
+let stepsById;   // step id -> { step, parentId, depth, number }
+let usedBy;      // step or definition id -> ids of the steps that cite it
+let problems;    // messages about broken links and unmatched Lean
+let maxDepth;
+let visited;     // ids to go back to
+let lastTarget;
+
+async function loadText(fileName) {
+  let response;
+  response = await fetch(fileName);
+  if (!response.ok) {
+    throw new Error("Could not load " + fileName + " (status " + response.status + ").");
+  }
+  return response.text();
+}
+
+// A Lean declaration is a block of lines with no blank line in it, starting
+// (after an optional doc comment) with theorem, def, structure or inductive.
+// Module comments (/-! ... -/) are removed first.
+function readLeanBlocks(source) {
+  let blocks;
+  let pattern;
+  blocks = {};
+  pattern = /^(?:theorem|def|structure|inductive)\s+(\S+)/m;
+  for (const block of source.replace(/\/-![\s\S]*?-\//g, "").split(/\n\s*\n/)) {
+    let match;
+    match = pattern.exec(block);
+    if (match) {
+      blocks[match[1]] = block.trim();
+    }
+  }
+  return blocks;
+}
+
+// The lines of one "| caseName ..." branch inside a declaration.
+function readLeanCase(block, caseName) {
+  let lines;
+  let found;
+  let start;
+  lines = [];
+  found = false;
+  start = new RegExp("^\\s*\\|\\s*" + caseName + "\\b");
+  for (const line of block.split("\n")) {
+    if (start.test(line)) {
+      found = true;
+    } else if (found && /^\s*\|/.test(line)) {
+      break;
+    }
+    if (found) {
+      lines.push(line);
+    }
+  }
+  return found ? lines.join("\n") : null;
+}
+
+function indexSteps(steps, parentId, depth) {
+  let number;
+  number = 0;
+  for (const step of steps) {
+    number += 1;
+    if (stepsById[step.id]) {
+      problems.push("Two steps share the id " + step.id + ".");
+    }
+    stepsById[step.id] = { step: step, parentId: parentId, depth: depth, number: number };
+    maxDepth = Math.max(maxDepth, depth);
+    if (step.steps) {
+      indexSteps(step.steps, step.id, depth + 1);
+    }
+  }
+}
+
+function refsIn(text) {
+  let found;
+  found = [];
+  for (const match of (text || "").matchAll(/\[\[([^\]]+)\]\]/g)) {
+    found.push(match[1]);
+  }
+  return found;
+}
+
+function collectUses() {
+  for (const id of Object.keys(stepsById)) {
+    let step;
+    step = stepsById[id].step;
+    for (const target of refsIn([step.claim, step.note, step.proof].join(" "))) {
+      if (!usedBy[target]) {
+        usedBy[target] = [];
+      }
+      if (!usedBy[target].includes(id)) {
+        usedBy[target].push(id);
+      }
+    }
+  }
+}
+
+function domId(id) {
+  return id.startsWith("def:") ? "def-" + id.slice(4) : "step-" + id.replace(/\./g, "-");
+}
+
+// Lamport's label for a step: its level in angle brackets, then its number.
+function shortLabel(id) {
+  let entry;
+  entry = stepsById[id];
+  return "\u27E8" + entry.depth + "\u27E9" + entry.number;
+}
+
+function chainLabel(id) {
+  let parts;
+  let current;
+  parts = [];
+  current = id;
+  while (current) {
+    parts.unshift(shortLabel(current));
+    current = stepsById[current].parentId;
+  }
+  return parts.join(" \u203A ");
+}
+
+// A step may cite its own siblings and the siblings of its ancestors by their
+// short labels (Lamport's scope rule); anything else gets the whole chain.
+function inScope(targetId, fromId) {
+  let targetParent;
+  let current;
+  targetParent = stepsById[targetId].parentId;
+  current = fromId ? stepsById[fromId].parentId : null;
+  while (true) {
+    if (current === targetParent) {
+      return true;
+    }
+    if (!current) {
+      return false;
+    }
+    current = stepsById[current].parentId;
+  }
+}
+
+function makeLink(targetId, fromId) {
+  let link;
+  let definition;
+  link = document.createElement("a");
+  link.className = "ref";
+  link.href = "#" + domId(targetId);
+  if (targetId.startsWith("def:")) {
+    definition = proof.definitions.find((candidate) => candidate.id === targetId.slice(4));
+    if (!definition) {
+      problems.push("Step " + (fromId || "?") + " cites a definition that doesn't exist: " + targetId + ".");
+      return document.createTextNode(targetId);
+    }
+    link.textContent = definition.term;
+    link.setAttribute("aria-label", definition.term + " (definition)");
+  } else if (stepsById[targetId]) {
+    link.textContent = fromId && inScope(targetId, fromId) ? shortLabel(targetId) : chainLabel(targetId);
+    link.setAttribute("aria-label", "step " + targetId);
+  } else {
+    problems.push("Step " + (fromId || "?") + " cites a step that doesn't exist: " + targetId + ".");
+    return document.createTextNode("[" + targetId + "]");
+  }
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    goTo(targetId, fromId);
+  });
+  return link;
+}
+
+// Text may hold [[id]] links and $...$ maths. MathJax finds the maths later.
+function renderText(text, fromId) {
+  let fragment;
+  let pieces;
+  let isRef;
+  fragment = document.createDocumentFragment();
+  pieces = (text || "").split(/\[\[([^\]]+)\]\]/);
+  isRef = false;
+  for (const piece of pieces) {
+    fragment.append(isRef ? makeLink(piece, fromId) : document.createTextNode(piece));
+    isRef = !isRef;
+  }
+  return fragment;
+}
+
+function makeElement(tag, className, content) {
+  let element;
+  element = document.createElement(tag);
+  if (className) {
+    element.className = className;
+  }
+  if (content) {
+    element.append(content);
+  }
+  return element;
+}
+
+function makeItems(items, fromId) {
+  let list;
+  list = document.createElement("ul");
+  for (const item of items) {
+    list.append(makeElement("li", "", renderText(item, fromId)));
+  }
+  return list;
+}
+
+function makeLean(name, caseName, owner) {
+  let details;
+  let summary;
+  let code;
+  let block;
+  let title;
+  block = leanBlocks[name];
+  if (block && caseName) {
+    block = readLeanCase(block, caseName);
+  }
+  title = caseName ? name + ", case " + caseName : name;
+  if (!block) {
+    problems.push(owner + " names Lean code that isn't in " + proof.leanFile + ": " + title + ".");
+    return document.createTextNode("");
+  }
+  details = makeElement("details", "lean");
+  summary = makeElement("summary", "", "Lean: " + title);
+  code = makeElement("pre");
+  code.tabIndex = 0;
+  code.setAttribute("aria-label", "Lean code for " + title);
+  code.append(makeElement("code", "", block));
+  details.append(summary, code);
+  return details;
+}
+
+// A theorem or definition from the library that a step uses but doesn't open.
+function makeLibrary(entry) {
+  let details;
+  let code;
+  details = makeElement("details", "lean");
+  details.append(makeElement("summary", "", "Mathlib: " + entry.name));
+  if (entry.says) {
+    details.append(makeElement("p", "", entry.says));
+  }
+  if (entry.where) {
+    details.append(makeElement("p", "links", "In " + entry.where));
+  }
+  code = makeElement("pre");
+  code.tabIndex = 0;
+  code.setAttribute("aria-label", "Mathlib statement of " + entry.name);
+  code.append(makeElement("code", "", entry.statement));
+  details.append(code);
+  return details;
+}
+
+function makeUsedBy(id) {
+  let line;
+  let first;
+  if (!usedBy[id]) {
+    return document.createTextNode("");
+  }
+  line = makeElement("p", "links", "Used by: ");
+  first = true;
+  for (const userId of usedBy[id]) {
+    if (!first) {
+      line.append(", ");
+    }
+    line.append(makeLink(userId, stepsById[id] ? id : null));
+    first = false;
+  }
+  return line;
+}
+
+function renderDefinitions() {
+  let list;
+  list = document.getElementById("definition-list");
+  for (const definition of proof.definitions) {
+    let box;
+    let text;
+    box = makeElement("div", "definition");
+    box.id = "def-" + definition.id;
+    box.tabIndex = -1;
+    text = makeElement("p");
+    text.append(makeElement("span", "term", definition.term), ". ", renderText(definition.text, null));
+    box.append(text);
+    if (definition.items) {
+      box.append(makeItems(definition.items, null));
+    }
+    box.append(makeUsedBy("def:" + definition.id));
+    if (definition.lean) {
+      box.append(makeLean(definition.lean, null, "The definition of " + definition.term));
+    }
+    for (const entry of definition.library || []) {
+      box.append(makeLibrary(entry));
+    }
+    list.append(box);
+  }
+}
+
+function renderStep(step) {
+  let entry;
+  let details;
+  let summary;
+  let label;
+  let body;
+  let proofLine;
+  entry = stepsById[step.id];
+  details = makeElement("details", "step");
+  details.id = domId(step.id);
+  details.dataset.depth = entry.depth;
+  summary = document.createElement("summary");
+  label = makeElement("span", "label", shortLabel(step.id) + ".");
+  label.setAttribute("aria-hidden", "true");
+  summary.append(makeElement("span", "visually-hidden", "Step " + step.id + ": "), label, " ", renderText(step.claim, step.id), " ");
+  if (step.lean) {
+    summary.append(makeElement("span", "pill", "Lean"), " ");
+  }
+  if (step.library) {
+    summary.append(makeElement("span", "pill library", "Mathlib"));
+  }
+  if (!step.lean && !step.library) {
+    summary.append(makeElement("span", "pill words", "words only"));
+  }
+  details.append(summary);
+
+  body = makeElement("div", "step-body");
+  if (step.note) {
+    body.append(makeElement("p", "", renderText(step.note, step.id)));
+  }
+  if (step.proof) {
+    proofLine = makeElement("p");
+    proofLine.append(makeElement("span", "proof-word", "PROOF: "), renderText(step.proof, step.id));
+    body.append(proofLine);
+  }
+  if (step.steps) {
+    for (const child of step.steps) {
+      body.append(renderStep(child));
+    }
+  }
+  body.append(makeUsedBy(step.id));
+  if (step.lean) {
+    body.append(makeLean(step.lean, step.leanCase, "Step " + step.id));
+  }
+  for (const entry of step.library || []) {
+    body.append(makeLibrary(entry));
+  }
+  details.append(body);
+  return details;
+}
+
+function setLevel(level) {
+  for (const details of document.querySelectorAll("details.step")) {
+    details.open = Number(details.dataset.depth) < level;
+  }
+  for (const button of document.querySelectorAll("#controls button")) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.level) === level));
+  }
+}
+
+function renderControls() {
+  let controls;
+  controls = document.getElementById("controls");
+  for (let level = 1; level <= maxDepth + 1; level++) {
+    let button;
+    button = makeElement("button", "", level > maxDepth ? "Everything" : "Level " + level);
+    button.type = "button";
+    button.dataset.level = level;
+    button.addEventListener("click", () => setLevel(level));
+    controls.append(button);
+  }
+}
+
+function goTo(targetId, fromId) {
+  let target;
+  let ancestor;
+  let back;
+  let calm;
+  target = document.getElementById(domId(targetId));
+  if (!target) {
+    return;
+  }
+  back = document.getElementById("back");
+  if (fromId) {
+    visited.push(fromId);
+  }
+  back.hidden = visited.length === 0;
+  if (visited.length > 0) {
+    back.textContent = "Back to " + chainLabel(visited[visited.length - 1]);
+  }
+  ancestor = target;
+  while (ancestor) {
+    if (ancestor.tagName === "DETAILS") {
+      ancestor.open = true;
+    }
+    ancestor = ancestor.parentElement;
+  }
+  if (lastTarget) {
+    lastTarget.classList.remove("target");
+  }
+  lastTarget = target.tagName === "DETAILS" ? target.querySelector("summary") : target;
+  lastTarget.classList.add("target");
+  calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  lastTarget.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+}
+
+function checkLeanCoverage() {
+  let named;
+  named = new Set([proof.theorem.lean]);
+  for (const definition of proof.definitions) {
+    named.add(definition.lean);
+  }
+  for (const id of Object.keys(stepsById)) {
+    named.add(stepsById[id].step.lean);
+  }
+  for (const name of Object.keys(leanBlocks)) {
+    if (!named.has(name)) {
+      problems.push("The Lean file has a declaration that no step names: " + name + ".");
+    }
+  }
+}
+
+function renderProblems() {
+  let box;
+  let list;
+  box = document.getElementById("problems");
+  if (problems.length === 0) {
+    box.append(makeElement("p", "", "Every link in this proof leads somewhere, and every Lean declaration has a step."));
+    return;
+  }
+  box.className = "problems";
+  box.append(makeElement("h2", "", "Problems in the proof file"));
+  list = document.createElement("ul");
+  for (const problem of problems) {
+    list.append(makeElement("li", "", problem));
+  }
+  box.append(list);
+}
+
+async function start(dataFile) {
+  let status;
+  let theoremBox;
+  let steps;
+  status = document.getElementById("status");
+  status.hidden = false;
+  status.textContent = "Loading the proof\u2026";
+  problems = [];
+  stepsById = {};
+  usedBy = {};
+  visited = [];
+  lastTarget = null;
+  maxDepth = 1;
+  for (const id of ["setting-text", "definition-list", "theorem-box", "controls", "steps", "problems", "sources"]) {
+    document.getElementById(id).replaceChildren();
+  }
+  document.getElementById("problems").className = "";
+  document.getElementById("back").hidden = true;
+  document.getElementById("open-lean").checked = false;
+  if (window.MathJax && window.MathJax.typesetClear) {
+    window.MathJax.typesetClear();
+  }
+  try {
+    proof = JSON.parse(await loadText(dataFile));
+    leanBlocks = readLeanBlocks(await loadText(proof.leanFile));
+  } catch (error) {
+    status.textContent = "The proof could not be loaded. " + error.message;
+    return;
+  }
+  indexSteps(proof.steps, null, 1);
+  collectUses();
+
+  document.getElementById("page-title").textContent = proof.title;
+  document.getElementById("setting-heading").textContent = proof.settingTitle || "Background";
+  document.getElementById("credits").textContent = proof.credits || "";
+  for (const source of proof.sources || []) {
+    let item;
+    let link;
+    item = document.createElement("li");
+    if (source.url) {
+      link = makeElement("a", "", source.text);
+      link.href = source.url;
+      item.append(link);
+    } else {
+      item.append(source.text);
+    }
+    document.getElementById("sources").append(item);
+  }
+  document.getElementById("checked-with").textContent =
+    "The proof file says its Lean code (" + proof.leanFile + ") was checked with " + proof.checkedWith + ".";
+  for (const paragraph of proof.setting) {
+    document.getElementById("setting-text").append(makeElement("p", "", renderText(paragraph, null)));
+  }
+  renderDefinitions();
+  theoremBox = document.getElementById("theorem-box");
+  theoremBox.append(makeElement("p", "", renderText(proof.theorem.text, null)));
+  if (proof.theorem.items) {
+    theoremBox.append(makeItems(proof.theorem.items, null));
+  }
+  theoremBox.append(makeLean(proof.theorem.lean, null, "The theorem"));
+  steps = document.getElementById("steps");
+  for (const step of proof.steps) {
+    steps.append(renderStep(step));
+  }
+  renderControls();
+  checkLeanCoverage();
+
+  for (const section of document.querySelectorAll("main > section")) {
+    section.hidden = section.id === "definitions" && proof.definitions.length === 0;
+  }
+  status.hidden = true;
+
+  // Typeset with every step open, so MathJax can measure the text, then fold.
+  setLevel(maxDepth + 1);
+  if (window.MathJax && window.MathJax.typesetPromise) {
+    try {
+      await window.MathJax.typesetPromise();
+    } catch (error) {
+      problems.push("The maths could not be typeset: " + error.message);
+    }
+  } else {
+    problems.push("The maths library didn't load, so formulas appear as LaTeX source between dollar signs.");
+  }
+  renderProblems();
+  setLevel(1);
+}
+
+// The page's own name for a proof, used after the # in its address.
+function proofName(entry) {
+  return entry.file.replace("-proof.json", "");
+}
+
+function init() {
+  let picker;
+  let chosen;
+  picker = document.getElementById("proof-picker");
+  for (const entry of PROOFS) {
+    let option;
+    option = makeElement("option", "", entry.label);
+    option.value = entry.file;
+    picker.append(option);
+  }
+  chosen = PROOFS.find((entry) => "#" + proofName(entry) === location.hash) || PROOFS[0];
+  picker.value = chosen.file;
+  document.getElementById("picker-row").hidden = false;
+  picker.addEventListener("change", () => {
+    try {
+      location.hash = proofName(PROOFS.find((entry) => entry.file === picker.value));
+    } catch (error) {
+      // The address can't always be changed; the proof still loads.
+    }
+    start(picker.value);
+  });
+  document.getElementById("open-lean").addEventListener("change", (event) => {
+    for (const details of document.querySelectorAll("details.lean")) {
+      details.open = event.target.checked;
+    }
+  });
+  document.getElementById("back").addEventListener("click", () => {
+    let previous;
+    previous = visited.pop();
+    goTo(previous, null);
+  });
+  start(chosen.file);
+}
+
+init();
+</script>
+</body>
+</html>
