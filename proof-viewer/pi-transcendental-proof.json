@@ -293,5 +293,16 @@
     {
       "text": "Mathlib's proof names its own source as N. Jacobson, \"Basic Algebra I\" (1974), section 4.12."
     }
+  ],
+  "licences": [
+    {
+      "name": "Apache License 2.0 (for the code taken from Mathlib)",
+      "file": "mathlib-licence.txt",
+      "covers": "This licence covers the Mathlib code that this proof quotes or adapts: every block marked \"Mathlib\" in step 4 that quotes lines of Complex.linearIndependent_exp, and the Lean proof of hermite_lindemann. It is Mathlib's licence, not a licence for the rest of this page.",
+      "notices": [
+        "Notice carried over from the Mathlib file: Copyright (c) 2022 Yuyang Zhao. All rights reserved. Released under Apache 2.0 license as described in the file LICENSE. Authors: Yuyang Zhao.",
+        "Changes made here: the quoted lines of Complex.linearIndependent_exp are unchanged. The proof of hermite_lindemann is Mathlib's proof of Complex.transcendental_exp with its names changed, and it calls lindemann_weierstrass where Mathlib calls linearIndependent_exp."
+      ]
+    }
   ]
 }

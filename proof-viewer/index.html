@@ -130,10 +130,12 @@ mjx-container { display: inline-block; max-width: 100%; overflow-x: auto; overfl
 
 <style>
 footer { padding: 16px; border-top: 1px solid var(--light-grey); font-size: 0.95rem; }
+footer pre { white-space: pre-wrap; max-height: 24rem; overflow-y: auto; }
 </style>
 <footer>
   <p id="credits"></p>
   <ul id="sources"></ul>
+  <div id="licences"></div>
   <p>The layout follows Leslie Lamport, <a href="https://microsoft.com/en-us/research/wp-content/uploads/2016/12/How-to-Write-a-21st-Century-Proof.pdf">"How to Write a 21st Century Proof" (free PDF from Microsoft Research)</a>. Viewer by Simon Read and Claude (Claude Fable 5.2).</p>
 </footer>
 
@@ -595,7 +597,7 @@ async function start(dataFile) {
   visited = [];
   lastTarget = null;
   maxDepth = 1;
-  for (const id of ["setting-text", "definition-list", "theorem-box", "controls", "steps", "problems", "sources"]) {
+  for (const id of ["setting-text", "definition-list", "theorem-box", "controls", "steps", "problems", "sources", "licences"]) {
     document.getElementById(id).replaceChildren();
   }
   document.getElementById("problems").className = "";
@@ -629,6 +631,9 @@ async function start(dataFile) {
       item.append(source.text);
     }
     document.getElementById("sources").append(item);
+  }
+  for (const licence of proof.licences || []) {
+    document.getElementById("licences").append(makeLicence(licence));
   }
   document.getElementById("checked-with").textContent =
     "The proof file says its Lean code (" + proof.leanFile + ") was checked with " + proof.checkedWith + ".";
@@ -667,6 +672,39 @@ async function start(dataFile) {
   }
   renderProblems();
   setLevel(1);
+}
+
+// A licence that covers part of the proof, with its full text loaded from a
+// file beside the page the first time the reader opens it.
+function makeLicence(licence) {
+  let details;
+  let text;
+  let loaded;
+  details = makeElement("details", "lean");
+  details.append(makeElement("summary", "", "Licence: " + licence.name));
+  details.append(makeElement("p", "", licence.covers));
+  for (const notice of licence.notices || []) {
+    details.append(makeElement("p", "", notice));
+  }
+  text = makeElement("pre");
+  text.tabIndex = 0;
+  text.setAttribute("aria-label", "Full text of the " + licence.name);
+  text.textContent = "Open this section to load the licence text.";
+  details.append(text);
+  loaded = false;
+  details.addEventListener("toggle", async () => {
+    if (!details.open || loaded) {
+      return;
+    }
+    loaded = true;
+    try {
+      text.textContent = await loadText(licence.file);
+    } catch (error) {
+      loaded = false;
+      text.textContent = "The licence text could not be loaded. " + error.message;
+    }
+  });
+  return details;
 }
 
 // The page's own name for a proof, used after the # in its address.
