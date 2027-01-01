@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof Workbench guides | Proof Workbench</title>
+<style>
+:root { --navy: #00205C; --red: #D0343A; --gold: #F3C10D; --grey: #D6D1CA; --text: #1B1B1B; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; color: var(--text); font: 1.0625rem/1.6 Arial, Helvetica, sans-serif; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--navy); color: #FFFFFF; padding: .5rem 1rem; }
+.skip:focus { left: 1rem; z-index: 2; }
+header.bar, footer.bar { background: var(--navy); color: #FFFFFF; }
+nav.pages { max-width: 46rem; margin: 0 auto; padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+nav.pages a { color: #FFFFFF; text-decoration: underline; text-underline-offset: .2em; }
+nav.pages a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+nav.pages .here { font-weight: bold; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1, h2, h3, h4, h5, h6 { color: var(--navy); line-height: 1.25; margin: 1.8em 0 .5em; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid var(--navy); padding-bottom: .3rem; margin-top: .6em; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.2rem; } h4, h5, h6 { font-size: 1.05rem; }
+a { color: var(--red); } a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+code, pre, kbd { font-family: Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace; font-size: .92em; }
+:not(pre) > code { color: var(--navy); background: #F2F0ED; padding: .05em .25em; border-radius: 3px; }
+pre { background: #F2F0ED; color: var(--navy); border-left: 4px solid var(--navy); padding: .8rem 1rem; overflow-x: auto; line-height: 1.45; }
+blockquote { margin: 1em 0; padding: .2em 1em; border-left: 4px solid var(--grey); }
+figure, p > img { margin: 1.4em 0; } img { max-width: 100%; height: auto; }
+figcaption { font-size: .95em; }
+table { border-collapse: collapse; margin: 1.2em 0; width: 100%; }
+th, td { border: 1px solid #847870; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--navy); color: #FFFFFF; }
+.footnotes { font-size: .95em; border-top: 1px solid var(--grey); margin-top: 3em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: #FFFFFF; color: var(--text); }
+}
+@media print { header.bar, footer.bar, .skip { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="bar"><nav class="pages" aria-label="Pages"><a href="index.html" aria-current="page" class="here">Contents</a> <a href="read-a-proof.html" rel="next">Next: Reading a proof</a></nav></header>
+<main id="content">
+<h1 id="proof-workbench-guides">Proof Workbench guides</h1>
+<p>The Proof Workbench shows a mathematical proof as numbered steps that open level by level, in the style of Leslie Lamport's "How to Write a 21st Century Proof". It also builds such an outline from a Lean file, so that you can write the explanations yourself. These guides take you through each thing it does, one action at a time.</p>
+<p>The workbench is a draft of a prototype, written by an AI at Simon Read's direction (St. Mary's College of Maryland). The guides were written from the page's own code and have not yet been followed by a person from start to finish, so tell Simon where a step doesn't match what you see.</p>
+<h2 id="using-the-workbench">Using the workbench</h2>
+<p>Each guide stands alone. If you are new, read them in this order.</p>
+<ol type="1">
+<li><a href="read-a-proof.html">Reading a proof</a>: open a proof, choose how deep to read, and follow the links between steps.</li>
+<li><a href="outline-a-lean-file.html">Making an outline from a Lean file</a>: turn a Lean file into steps, write the explanations, and save your work.</li>
+<li><a href="check-a-step.html">Changing a step and checking it with Lean</a>: propose different Lean for one step and see what Lean says.</li>
+<li><a href="make-a-paper.html">Making a paper from a proof</a>: set the proof out as Markdown, as a PDF or as LaTeX for Lamport's own package.</li>
+<li><a href="prepare-a-proof-for-a-class.html">Preparing a proof for a class</a>: make a proof file that students open, read and complete.</li>
+</ol>
+<h2 id="setting-up-the-companion-on-your-own-computer">Setting up the companion on your own computer</h2>
+<p>The workbench runs in a web browser with nothing to install. The "companion" is an optional small program that runs it from your own computer instead, so that it can save into a folder and check steps with your own copy of Lean. There is one guide for each kind of computer.</p>
+<ul>
+<li><a href="set-up-companion-macos.html">Setting up the companion on macOS</a></li>
+<li><a href="set-up-companion-windows.html">Setting up the companion on Windows</a></li>
+<li><a href="set-up-companion-linux.html">Setting up the companion on Linux</a></li>
+</ul>
+<p>Prepared with the assistance of Claude Fable 5.2, an AI model from Anthropic.</p>
+
+</main>
+<footer class="bar"><nav class="pages" aria-label="Pages, again"><a href="index.html" aria-current="page" class="here">Contents</a> <a href="read-a-proof.html" rel="next">Next: Reading a proof</a></nav></footer>
+</body>
+</html>

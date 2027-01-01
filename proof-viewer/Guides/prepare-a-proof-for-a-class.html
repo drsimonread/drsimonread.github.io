@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preparing a proof for a class | Proof Workbench</title>
+<style>
+:root { --navy: #00205C; --red: #D0343A; --gold: #F3C10D; --grey: #D6D1CA; --text: #1B1B1B; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; color: var(--text); font: 1.0625rem/1.6 Arial, Helvetica, sans-serif; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--navy); color: #FFFFFF; padding: .5rem 1rem; }
+.skip:focus { left: 1rem; z-index: 2; }
+header.bar, footer.bar { background: var(--navy); color: #FFFFFF; }
+nav.pages { max-width: 46rem; margin: 0 auto; padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+nav.pages a { color: #FFFFFF; text-decoration: underline; text-underline-offset: .2em; }
+nav.pages a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+nav.pages .here { font-weight: bold; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1, h2, h3, h4, h5, h6 { color: var(--navy); line-height: 1.25; margin: 1.8em 0 .5em; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid var(--navy); padding-bottom: .3rem; margin-top: .6em; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.2rem; } h4, h5, h6 { font-size: 1.05rem; }
+a { color: var(--red); } a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+code, pre, kbd { font-family: Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace; font-size: .92em; }
+:not(pre) > code { color: var(--navy); background: #F2F0ED; padding: .05em .25em; border-radius: 3px; }
+pre { background: #F2F0ED; color: var(--navy); border-left: 4px solid var(--navy); padding: .8rem 1rem; overflow-x: auto; line-height: 1.45; }
+blockquote { margin: 1em 0; padding: .2em 1em; border-left: 4px solid var(--grey); }
+figure, p > img { margin: 1.4em 0; } img { max-width: 100%; height: auto; }
+figcaption { font-size: .95em; }
+table { border-collapse: collapse; margin: 1.2em 0; width: 100%; }
+th, td { border: 1px solid #847870; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--navy); color: #FFFFFF; }
+.footnotes { font-size: .95em; border-top: 1px solid var(--grey); margin-top: 3em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: #FFFFFF; color: var(--text); }
+}
+@media print { header.bar, footer.bar, .skip { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="bar"><nav class="pages" aria-label="Pages"><a href="index.html">Contents</a> <a href="make-a-paper.html" rel="prev">Previous: Making a paper from a proof</a> <a href="set-up-companion-macos.html" rel="next">Next: Setting up the companion on macOS</a></nav></header>
+<main id="content">
+<h1 id="preparing-a-proof-for-a-class">Preparing a proof for a class</h1>
+<p>A proof file made in the Proof Workbench can be handed to students, who open it in their own browsers with nothing to install. You decide how much to give them: the finished explanations to read, or the Lean alone for them to explain. This guide prepares both kinds from one Lean file. It is written for an instructor; no prior technical experience is needed.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need a Lean 4 file that Lean has already checked. The workbench does not run Lean, so check the file first, in the <a href="https://live.lean-lang.org/">Lean playground</a> or in your own editor.</p>
+<p>Work through <a href="outline-a-lean-file.html">Making an outline from a Lean file</a> once, so that the buttons in this guide are familiar.</p>
+<h2 id="part-1-make-the-outline-students-will-see">Part 1: Make the outline students will see</h2>
+<h3 id="step-1-read-your-lean-file">Step 1: Read your Lean file</h3>
+<ol type="1">
+<li>Open the <a href="https://drsimonread.github.io/proof-viewer/">Proof Workbench</a>.</li>
+<li>Click <strong>Read a Lean file</strong> and choose your file.</li>
+<li>Choose the theorem the class will study from the list labelled <strong>Main theorem:</strong>.</li>
+</ol>
+<h3 id="step-2-choose-the-size-of-the-steps">Step 2: Choose the size of the steps</h3>
+<ol type="1">
+<li>Tick <strong>Make every tactic a step (for teaching)</strong> for a first course, where each line of the proof should get its own sentence.</li>
+<li>Leave it unticked for a later course, where a step is a named fact.</li>
+</ol>
+<h3 id="step-3-write-what-every-student-should-be-given">Step 3: Write what every student should be given</h3>
+<ol type="1">
+<li>Click <strong>Edit explanations</strong>.</li>
+<li>Fill in the title and <strong>The theorem in words</strong> at the top of the page.</li>
+<li>Write the words for any step you want to give away, such as the first one, as a model of what you expect.</li>
+</ol>
+<h2 id="part-2-save-the-two-versions">Part 2: Save the two versions</h2>
+<h3 id="step-4-save-the-students-version">Step 4: Save the students' version</h3>
+<ol type="1">
+<li>Click <strong>Download the proof file</strong>.</li>
+<li>Rename the file so that its name says what it is, for example <code>even-numbers-for-students-proof.json</code>.</li>
+</ol>
+<h3 id="step-5-write-and-save-your-own-version">Step 5: Write and save your own version</h3>
+<ol type="1">
+<li>Write the words for every remaining step.</li>
+<li>Click <strong>Download the proof file</strong> again.</li>
+<li>Rename this file too, for example <code>even-numbers-model-proof.json</code>.</li>
+<li>Keep it where students cannot reach it.</li>
+</ol>
+<h2 id="part-3-hand-it-out">Part 3: Hand it out</h2>
+<h3 id="step-6-give-students-the-file-and-the-instructions">Step 6: Give students the file and the instructions</h3>
+<ol type="1">
+<li>Put the students' proof file where your class collects its files.</li>
+<li>Tell students to open the Proof Workbench, click <strong>Open a proof file</strong> and choose the file.</li>
+<li>Tell them to click <strong>Edit explanations</strong>, write their words and click <strong>Download the proof file</strong> to keep their work.</li>
+<li>Point them to the guide <a href="outline-a-lean-file.html">Making an outline from a Lean file</a>, from Part 2 onwards.</li>
+</ol>
+<h3 id="step-7-collect-the-work">Step 7: Collect the work</h3>
+<ol type="1">
+<li>Ask each student to hand in their proof file, and a paper made from it if you want something to read on paper (see <a href="make-a-paper.html">Making a paper from a proof</a>).</li>
+<li>Open a student's proof file in the workbench to read it at any depth.</li>
+</ol>
+<h2 id="things-to-decide-first">Things to decide first</h2>
+<ul>
+<li><strong>The words are not checked.</strong> Lean checks the code in the file, and nothing checks a student's explanation. Reading the explanations is your work.</li>
+<li><strong>A proof file is plain text.</strong> A student can read everything in it, so the students' version must not contain your model explanations.</li>
+<li><strong>Students can change the Lean.</strong> The box <strong>This step's Lean</strong> lets a student try a different proof of a step and check it (see <a href="check-a-step.html">Changing a step and checking it with Lean</a>). A changed step is unchecked until Lean has checked the file.</li>
+<li><strong>An AI can write fluent explanations.</strong> If the explanations are to be assessed, ask students to explain a step of their own file aloud, and say in the assignment how AI may be used.</li>
+</ul>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><strong>A student's file will not open.</strong> The file may have been opened and saved by another program. Ask for the file exactly as the workbench downloaded it.</p>
+<p><strong>Students see different step numbers from yours.</strong> Step numbers follow the options chosen in Part 1. Give every student the same proof file, and not the Lean file.</p>
+<h2 id="what-to-do-next">What to do next</h2>
+<p>To let students check their own changes without the playground, each needs Lean and the companion on their own computer: see the setup guides for <a href="set-up-companion-macos.html">macOS</a>, <a href="set-up-companion-windows.html">Windows</a> and <a href="set-up-companion-linux.html">Linux</a>.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://live.lean-lang.org/">The Lean playground</a></li>
+</ul>
+<p>Prepared with the assistance of Claude Fable 5.2, an AI model from Anthropic.</p>
+
+</main>
+<footer class="bar"><nav class="pages" aria-label="Pages, again"><a href="index.html">Contents</a> <a href="make-a-paper.html" rel="prev">Previous: Making a paper from a proof</a> <a href="set-up-companion-macos.html" rel="next">Next: Setting up the companion on macOS</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changing a step and checking it with Lean | Proof Workbench</title>
+<style>
+:root { --navy: #00205C; --red: #D0343A; --gold: #F3C10D; --grey: #D6D1CA; --text: #1B1B1B; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; color: var(--text); font: 1.0625rem/1.6 Arial, Helvetica, sans-serif; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--navy); color: #FFFFFF; padding: .5rem 1rem; }
+.skip:focus { left: 1rem; z-index: 2; }
+header.bar, footer.bar { background: var(--navy); color: #FFFFFF; }
+nav.pages { max-width: 46rem; margin: 0 auto; padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+nav.pages a { color: #FFFFFF; text-decoration: underline; text-underline-offset: .2em; }
+nav.pages a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+nav.pages .here { font-weight: bold; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1, h2, h3, h4, h5, h6 { color: var(--navy); line-height: 1.25; margin: 1.8em 0 .5em; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid var(--navy); padding-bottom: .3rem; margin-top: .6em; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.2rem; } h4, h5, h6 { font-size: 1.05rem; }
+a { color: var(--red); } a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+code, pre, kbd { font-family: Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace; font-size: .92em; }
+:not(pre) > code { color: var(--navy); background: #F2F0ED; padding: .05em .25em; border-radius: 3px; }
+pre { background: #F2F0ED; color: var(--navy); border-left: 4px solid var(--navy); padding: .8rem 1rem; overflow-x: auto; line-height: 1.45; }
+blockquote { margin: 1em 0; padding: .2em 1em; border-left: 4px solid var(--grey); }
+figure, p > img { margin: 1.4em 0; } img { max-width: 100%; height: auto; }
+figcaption { font-size: .95em; }
+table { border-collapse: collapse; margin: 1.2em 0; width: 100%; }
+th, td { border: 1px solid #847870; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--navy); color: #FFFFFF; }
+.footnotes { font-size: .95em; border-top: 1px solid var(--grey); margin-top: 3em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: #FFFFFF; color: var(--text); }
+}
+@media print { header.bar, footer.bar, .skip { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="bar"><nav class="pages" aria-label="Pages"><a href="index.html">Contents</a> <a href="outline-a-lean-file.html" rel="prev">Previous: Making an outline from a Lean file</a> <a href="make-a-paper.html" rel="next">Next: Making a paper from a proof</a></nav></header>
+<main id="content">
+<h1 id="changing-a-step-and-checking-it-with-lean">Changing a step and checking it with Lean</h1>
+<p>Once a proof is laid out in steps, you can try a different argument for one step and ask Lean whether it works. The Proof Workbench puts your new Lean into the whole file and has Lean check it. There are two ways to reach Lean: the "Lean playground" (a website that runs Lean for you), which needs nothing installed, and the companion program, which uses Lean on your own computer and brings its messages back onto the steps. This guide covers both. No prior technical experience is needed.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need an outline made from a Lean file. To make one, follow <a href="outline-a-lean-file.html">Making an outline from a Lean file</a>. A proof written by hand, such as the built-in π proof, has no boxes for changing its Lean.</p>
+<p>Lean cannot check one step alone. It checks the whole file, so an error may appear in a later step that relied on the one you changed.</p>
+<h2 id="part-1-propose-a-change">Part 1: Propose a change</h2>
+<h3 id="step-1-open-the-steps-lean">Step 1: Open the step's Lean</h3>
+<ol type="1">
+<li>Click <strong>Edit explanations</strong>.</li>
+<li>Open the step you want to change.</li>
+<li>Find the box labelled <strong>This step's Lean</strong>. Its label says which lines of the file the step covers.</li>
+</ol>
+<h3 id="step-2-type-your-change">Step 2: Type your change</h3>
+<ol type="1">
+<li>Change the Lean in the box.</li>
+<li>Keep the spaces at the start of each line as they were. Lean reads indentation as part of the proof.</li>
+</ol>
+<p>Nothing in the outline changes yet. Your change is a proposal until you choose to keep it.</p>
+<h2 id="part-2-check-it-in-the-lean-playground">Part 2: Check it in the Lean playground</h2>
+<p>Use this part if you have not set up the companion.</p>
+<h3 id="step-3-open-the-playground">Step 3: Open the playground</h3>
+<ol type="1">
+<li>Click <strong>Open in the Lean playground</strong>. A new tab opens with the whole file and your step in place.</li>
+<li>Read the message under the buttons in the workbench. It says which lines in the playground are yours.</li>
+<li>Wait while the playground checks the file. A file that uses Mathlib can take a minute.</li>
+</ol>
+<h3 id="step-4-read-leans-messages">Step 4: Read Lean's messages</h3>
+<ol type="1">
+<li>Look at the panel on the right of the playground.</li>
+<li>Click <strong>All Messages</strong> to list every message.</li>
+<li>Compare each message's line number with the lines that are yours. A message on your lines is about your step; a message further down is about a step that relied on it.</li>
+<li>Return to the workbench tab when you have finished.</li>
+</ol>
+<p>The playground's messages stay in the playground. The workbench cannot read them.</p>
+<h2 id="part-3-check-it-with-the-companion">Part 3: Check it with the companion</h2>
+<p>Use this part if you started the workbench from the companion program. The box <strong>On this computer</strong> near the top of the page tells you that you did.</p>
+<h3 id="step-5-ask-lean">Step 5: Ask Lean</h3>
+<ol type="1">
+<li>Click <strong>Check with Lean</strong>.</li>
+<li>Wait for the message to change. A file that uses Mathlib can take a minute or more.</li>
+</ol>
+<h3 id="step-6-read-the-result">Step 6: Read the result</h3>
+<ol type="1">
+<li>Read the message under the buttons. It says how many errors Lean found, or that it found none.</li>
+<li>Read each item in the list below it. <strong>In your step, line 3</strong> means the third line of the box; <strong>In step 3.1 (later in the file)</strong> means your change broke a step that relied on it.</li>
+<li>Correct the Lean in the box and click <strong>Check with Lean</strong> again.</li>
+</ol>
+<h2 id="part-4-keep-the-change-or-drop-it">Part 4: Keep the change or drop it</h2>
+<h3 id="step-7-decide">Step 7: Decide</h3>
+<ol type="1">
+<li>Click <strong>Keep this change</strong> to make your Lean part of the outline. Your explanations are carried over.</li>
+<li>Click <strong>Put it back</strong> to return the box to what it was.</li>
+</ol>
+<p>Keeping a change does not check it. A kept change is unchecked until Lean has checked the file.</p>
+<h3 id="step-8-save-your-work">Step 8: Save your work</h3>
+<ol type="1">
+<li>Click <strong>Download the proof file</strong> (with the companion, <strong>Save the proof file in the folder</strong>).</li>
+<li>Copy a kept step into your own <code>.lean</code> file yourself. The workbench never changes a Lean file.</li>
+</ol>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><strong>"No Lean checker is set up".</strong> You clicked <strong>Check with Lean</strong> without the companion. Use <strong>Open in the Lean playground</strong> instead, or set up the companion with the guide for your computer.</p>
+<p><strong>"Lean did not check the file".</strong> With the companion, this means Lean could not be started or took too long. Read the reason in brackets, then see "If something goes wrong" in the companion guide for your computer.</p>
+<p><strong>The playground shows an error on its first line about an import.</strong> The playground has Mathlib but not your own project's files. A file that imports your other files can only be checked with the companion.</p>
+<p><strong>Every line after yours has an error.</strong> Check the indentation of your change. One missing space can end the proof early.</p>
+<h2 id="what-to-do-next">What to do next</h2>
+<p>To have Lean's messages come back into the page, set up the companion: see the guide for <a href="set-up-companion-macos.html">macOS</a>, <a href="set-up-companion-windows.html">Windows</a> or <a href="set-up-companion-linux.html">Linux</a>.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://live.lean-lang.org/">The Lean playground</a></li>
+</ul>
+<p>Prepared with the assistance of Claude Fable 5.2, an AI model from Anthropic.</p>
+
+</main>
+<footer class="bar"><nav class="pages" aria-label="Pages, again"><a href="index.html">Contents</a> <a href="outline-a-lean-file.html" rel="prev">Previous: Making an outline from a Lean file</a> <a href="make-a-paper.html" rel="next">Next: Making a paper from a proof</a></nav></footer>
+</body>
+</html>
