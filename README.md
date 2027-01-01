@@ -8,4 +8,4 @@ Simon Read's GitHub Pages site: small browser tools.
 
 The home page also links to Unpack Submissions, which lives in its own repository (drsimonread/UnpackingBlackboardAssignments), and to the Parse Tree Viewer, served from the `preview` branch of drsimonread/parse-tree-viewer (a fork of Waqar Saleem's waqarsaleem.github.io).
 
-Each tool is a single HTML page with no build step. The proof viewer also reads the data files beside it, and loads MathJax from the jsDelivr network to draw its formulas.
+Each tool is a single HTML page with no build step. The Proof Workbench also reads the data files beside it, and loads MathJax from the jsDelivr network to draw its formulas.
