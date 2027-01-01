@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading a proof | Proof Workbench</title>
+<style>
+:root { --navy: #00205C; --red: #D0343A; --gold: #F3C10D; --grey: #D6D1CA; --text: #1B1B1B; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; color: var(--text); font: 1.0625rem/1.6 Arial, Helvetica, sans-serif; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--navy); color: #FFFFFF; padding: .5rem 1rem; }
+.skip:focus { left: 1rem; z-index: 2; }
+header.bar, footer.bar { background: var(--navy); color: #FFFFFF; }
+nav.pages { max-width: 46rem; margin: 0 auto; padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+nav.pages a { color: #FFFFFF; text-decoration: underline; text-underline-offset: .2em; }
+nav.pages a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+nav.pages .here { font-weight: bold; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1, h2, h3, h4, h5, h6 { color: var(--navy); line-height: 1.25; margin: 1.8em 0 .5em; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid var(--navy); padding-bottom: .3rem; margin-top: .6em; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.2rem; } h4, h5, h6 { font-size: 1.05rem; }
+a { color: var(--red); } a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+code, pre, kbd { font-family: Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace; font-size: .92em; }
+:not(pre) > code { color: var(--navy); background: #F2F0ED; padding: .05em .25em; border-radius: 3px; }
+pre { background: #F2F0ED; color: var(--navy); border-left: 4px solid var(--navy); padding: .8rem 1rem; overflow-x: auto; line-height: 1.45; }
+blockquote { margin: 1em 0; padding: .2em 1em; border-left: 4px solid var(--grey); }
+figure, p > img { margin: 1.4em 0; } img { max-width: 100%; height: auto; }
+figcaption { font-size: .95em; }
+table { border-collapse: collapse; margin: 1.2em 0; width: 100%; }
+th, td { border: 1px solid #847870; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--navy); color: #FFFFFF; }
+.footnotes { font-size: .95em; border-top: 1px solid var(--grey); margin-top: 3em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: #FFFFFF; color: var(--text); }
+}
+@media print { header.bar, footer.bar, .skip { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="bar"><nav class="pages" aria-label="Pages"><a href="index.html">Contents</a> <a href="index.html" rel="prev">Previous: Proof Workbench guides</a> <a href="outline-a-lean-file.html" rel="next">Next: Making an outline from a Lean file</a></nav></header>
+<main id="content">
+<h1 id="reading-a-proof">Reading a proof</h1>
+<p>A "structured proof" is a proof written as numbered steps, where each step has its own proof made of smaller steps. Think of a map that you can zoom: the top level shows the whole route, and you zoom in only where you doubt the road. This guide shows you how to read one in the Proof Workbench. No prior technical experience is needed.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need a web browser and an internet connection. Nothing is installed.</p>
+<h2 id="part-1-open-a-proof">Part 1: Open a proof</h2>
+<h3 id="step-1-open-the-workbench">Step 1: Open the workbench</h3>
+<ol type="1">
+<li>Open your web browser.</li>
+<li>Go to the <a href="https://drsimonread.github.io/proof-viewer/">Proof Workbench</a>.</li>
+<li>Wait for the line <strong>Loading the proof</strong> to disappear.</li>
+</ol>
+<h3 id="step-2-choose-a-proof">Step 2: Choose a proof</h3>
+<ol type="1">
+<li>Find the list labelled <strong>Proof:</strong> near the top of the page.</li>
+<li>Choose <strong>π is transcendental (explained)</strong>.</li>
+<li>Read the sections <strong>Background</strong>, <strong>Definitions</strong> and <strong>Theorem</strong>. They say what is being proved and which words it uses.</li>
+</ol>
+<h2 id="part-2-read-at-the-depth-you-want">Part 2: Read at the depth you want</h2>
+<h3 id="step-3-read-the-top-level">Step 3: Read the top level</h3>
+<ol type="1">
+<li>Scroll to the heading <strong>Proof</strong>.</li>
+<li>Read the numbered steps. Each label looks like ⟨1⟩3, which means "level 1, step 3".</li>
+<li>Notice that the last step at every level is <strong>Q.E.D.</strong>: it says how the steps before it give what was to be proved.</li>
+</ol>
+<h3 id="step-4-open-a-step">Step 4: Open a step</h3>
+<ol type="1">
+<li>Click a step's line (or move to it with the Tab key and press the space bar).</li>
+<li>Read <strong>why it holds</strong>, and the smaller steps inside it if it has any.</li>
+<li>Click the line again to close the step.</li>
+</ol>
+<h3 id="step-5-open-a-whole-level-at-once">Step 5: Open a whole level at once</h3>
+<ol type="1">
+<li>Find the row of buttons under the heading <strong>Proof</strong>.</li>
+<li>Click <strong>Level 2</strong> to open every top-level step and show the steps inside.</li>
+<li>Click <strong>Everything</strong> to open every step.</li>
+<li>Click <strong>Level 1</strong> to close them all again.</li>
+</ol>
+<h2 id="part-3-follow-the-links">Part 3: Follow the links</h2>
+<h3 id="step-6-see-what-a-step-uses">Step 6: See what a step uses</h3>
+<ol type="1">
+<li>Open any step.</li>
+<li>Find the line beginning <strong>Uses:</strong>. It names the steps and definitions this step relies on.</li>
+<li>Click one of those names. The page moves to that step and opens it.</li>
+<li>Click the button beginning <strong>Back to</strong>, which appears once you have followed a link, to return to where you were.</li>
+</ol>
+<h3 id="step-7-see-what-uses-a-step">Step 7: See what uses a step</h3>
+<ol type="1">
+<li>Open a step.</li>
+<li>Find the line beginning <strong>Used by:</strong>. It names the later steps that rely on this one.</li>
+</ol>
+<p>A step may name its neighbours and its ancestors' neighbours by their short labels. A step further away is named by the chain of steps that leads to it, such as ⟨1⟩4 › ⟨2⟩1.</p>
+<h3 id="step-8-read-the-map">Step 8: Read the map</h3>
+<ol type="1">
+<li>Scroll to the heading <strong>Map of the proof</strong> (it appears for a proof made from a Lean file).</li>
+<li>Read each box as one top-level step, and each arrow as "uses".</li>
+<li>Click a box to go to that step.</li>
+</ol>
+<h2 id="part-4-look-at-the-lean-code">Part 4: Look at the Lean code</h2>
+<h3 id="step-9-open-a-steps-lean">Step 9: Open a step's Lean</h3>
+<ol type="1">
+<li>Open a step.</li>
+<li>Click the line beginning <strong>Lean:</strong> inside it.</li>
+<li>Read the Lean code that checks this step. A grey box headed with a library name shows a theorem from Mathlib (Lean's mathematics library) that the step rests on.</li>
+</ol>
+<p>The words beside each step are an explanation written for people. Lean checks the code, and nothing checks the words.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><strong>The formulas show as text between dollar signs.</strong> The page draws formulas with a program called MathJax, which it loads from another website. Check your internet connection and reload the page.</p>
+<p><strong>A red box headed with problems appears.</strong> The page checks every proof file it opens and lists any link that leads nowhere. The proof can still be read.</p>
+<h2 id="what-to-do-next">What to do next</h2>
+<p>To make an outline of your own, see <a href="outline-a-lean-file.html">Making an outline from a Lean file</a>.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://microsoft.com/en-us/research/wp-content/uploads/2016/12/How-to-Write-a-21st-Century-Proof.pdf">Leslie Lamport, "How to Write a 21st Century Proof" (free PDF from Microsoft Research)</a></li>
+</ul>
+<p>Prepared with the assistance of Claude Fable 5.2, an AI model from Anthropic.</p>
+
+</main>
+<footer class="bar"><nav class="pages" aria-label="Pages, again"><a href="index.html">Contents</a> <a href="index.html" rel="prev">Previous: Proof Workbench guides</a> <a href="outline-a-lean-file.html" rel="next">Next: Making an outline from a Lean file</a></nav></footer>
+</body>
+</html>

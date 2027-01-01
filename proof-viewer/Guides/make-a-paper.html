@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Making a paper from a proof | Proof Workbench</title>
+<style>
+:root { --navy: #00205C; --red: #D0343A; --gold: #F3C10D; --grey: #D6D1CA; --text: #1B1B1B; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; color: var(--text); font: 1.0625rem/1.6 Arial, Helvetica, sans-serif; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--navy); color: #FFFFFF; padding: .5rem 1rem; }
+.skip:focus { left: 1rem; z-index: 2; }
+header.bar, footer.bar { background: var(--navy); color: #FFFFFF; }
+nav.pages { max-width: 46rem; margin: 0 auto; padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+nav.pages a { color: #FFFFFF; text-decoration: underline; text-underline-offset: .2em; }
+nav.pages a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+nav.pages .here { font-weight: bold; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1, h2, h3, h4, h5, h6 { color: var(--navy); line-height: 1.25; margin: 1.8em 0 .5em; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid var(--navy); padding-bottom: .3rem; margin-top: .6em; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.2rem; } h4, h5, h6 { font-size: 1.05rem; }
+a { color: var(--red); } a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+code, pre, kbd { font-family: Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace; font-size: .92em; }
+:not(pre) > code { color: var(--navy); background: #F2F0ED; padding: .05em .25em; border-radius: 3px; }
+pre { background: #F2F0ED; color: var(--navy); border-left: 4px solid var(--navy); padding: .8rem 1rem; overflow-x: auto; line-height: 1.45; }
+blockquote { margin: 1em 0; padding: .2em 1em; border-left: 4px solid var(--grey); }
+figure, p > img { margin: 1.4em 0; } img { max-width: 100%; height: auto; }
+figcaption { font-size: .95em; }
+table { border-collapse: collapse; margin: 1.2em 0; width: 100%; }
+th, td { border: 1px solid #847870; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--navy); color: #FFFFFF; }
+.footnotes { font-size: .95em; border-top: 1px solid var(--grey); margin-top: 3em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: #FFFFFF; color: var(--text); }
+}
+@media print { header.bar, footer.bar, .skip { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="bar"><nav class="pages" aria-label="Pages"><a href="index.html">Contents</a> <a href="check-a-step.html" rel="prev">Previous: Changing a step and checking it with Lean</a> <a href="prepare-a-proof-for-a-class.html" rel="next">Next: Preparing a proof for a class</a></nav></header>
+<main id="content">
+<h1 id="making-a-paper-from-a-proof">Making a paper from a proof</h1>
+<p>The Proof Workbench can set a proof out as a paper, in the layout Leslie Lamport describes: every step keeps its name (step ⟨2⟩3 is the third step at the second level), and a link to another step becomes that name. There are three forms: a Markdown file, a PDF, and LaTeX source for Lamport's own <code>pf2</code> package. This guide makes each in turn. No prior technical experience is needed for the first two.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need a proof open in the workbench: a built-in one, or your own (see <a href="outline-a-lean-file.html">Making an outline from a Lean file</a>). Steps without words are marked as such in the paper, so finish the explanations first if you can.</p>
+<h2 id="part-1-choose-what-goes-in">Part 1: Choose what goes in</h2>
+<h3 id="step-1-decide-about-the-lean-code">Step 1: Decide about the Lean code</h3>
+<ol type="1">
+<li>Find the row of buttons under <strong>Work on a proof</strong>.</li>
+<li>Tick <strong>Include the Lean code in the paper</strong> to put each step's Lean under it.</li>
+<li>Leave it unticked for a paper in words only.</li>
+</ol>
+<h2 id="part-2-make-a-markdown-file">Part 2: Make a Markdown file</h2>
+<p>Markdown is plain text with light marks for headings and lists. It suits notes, a website or a further conversion.</p>
+<h3 id="step-2-export-the-markdown">Step 2: Export the Markdown</h3>
+<ol type="1">
+<li>Click <strong>Export as a paper (Markdown)</strong>.</li>
+<li>Find the file in your <strong>Downloads</strong> folder. Its name ends in <code>-paper.md</code>.</li>
+</ol>
+<p>Maths stays as LaTeX between dollar signs. Whether it is drawn as formulas depends on the program you open the file with.</p>
+<h2 id="part-3-make-a-pdf">Part 3: Make a PDF</h2>
+<h3 id="step-3-show-the-paper">Step 3: Show the paper</h3>
+<ol type="1">
+<li>Click <strong>Show as a paper (to print or save as PDF)</strong>.</li>
+<li>Wait for the formulas to be drawn.</li>
+<li>Read the paper through on screen.</li>
+</ol>
+<h3 id="step-4-save-it-as-a-pdf">Step 4: Save it as a PDF</h3>
+<ol type="1">
+<li>Click <strong>Print or save as PDF</strong>. Your browser's print window opens.</li>
+<li>Choose <strong>Save as PDF</strong> as the printer (in Safari, click the <strong>PDF</strong> button at the foot of the window instead).</li>
+<li>Click <strong>Save</strong> and choose where to put the file.</li>
+<li>Click <strong>Back to the workbench</strong> when you have finished.</li>
+</ol>
+<p>Your browser makes the PDF, so it is only as accessible as your browser makes it. Chrome adds the tags a screen reader needs; check the result before you distribute it.</p>
+<h2 id="part-4-make-latex-for-lamports-package">Part 4: Make LaTeX for Lamport's package</h2>
+<p>This part is for readers who already use LaTeX. Lamport's <code>pf2</code> package numbers and indents the steps itself.</p>
+<h3 id="step-5-export-the-latex">Step 5: Export the LaTeX</h3>
+<ol type="1">
+<li>Click <strong>Export as a paper (LaTeX, for Lamport's pf2 package)</strong>.</li>
+<li>Find the file in your <strong>Downloads</strong> folder. Its name ends in <code>-paper.tex</code>.</li>
+</ol>
+<h3 id="step-6-fetch-the-package">Step 6: Fetch the package</h3>
+<ol type="1">
+<li>Go to <a href="https://lamport.azurewebsites.net/latex/latex.html">Lamport's page of LaTeX packages</a>.</li>
+<li>Download <code>pf2.sty</code>.</li>
+<li>Put <code>pf2.sty</code> in the same folder as your <code>.tex</code> file.</li>
+</ol>
+<h3 id="step-7-compile">Step 7: Compile</h3>
+<ol type="1">
+<li>Open the <code>.tex</code> file in your LaTeX editor.</li>
+<li>Choose XeLaTeX as the compiler if the paper includes Lean code. Lean uses symbols that pdfLaTeX cannot print as they stand.</li>
+<li>Compile the file.</li>
+</ol>
+<p>BEWARE: the LaTeX has been compiled only with a stand-in for <code>pf2.sty</code>, never with Lamport's package itself. Tell Simon what you see.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><strong>Nothing downloads.</strong> Some browsers and viewers block downloads. Use the companion program, which saves papers straight into a folder (see the setup guide for your computer).</p>
+<p><strong>The PDF has the page's buttons in it.</strong> Use the button <strong>Print or save as PDF</strong> on the paper itself, and not the browser's own print command on the workbench page.</p>
+<p><strong>LaTeX says it cannot find <code>pf2.sty</code>.</strong> The package is not in the same folder as the <code>.tex</code> file. Go back to Step 6.</p>
+<p><strong>Long lines of Lean run into the margin of the LaTeX paper.</strong> This is a known fault. Untick <strong>Include the Lean code in the paper</strong>, or break the long lines in your Lean file.</p>
+<h2 id="what-to-do-next">What to do next</h2>
+<p>To share a proof that others can open and read at any depth, send them the proof file itself: see <a href="prepare-a-proof-for-a-class.html">Preparing a proof for a class</a>.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://microsoft.com/en-us/research/wp-content/uploads/2016/12/How-to-Write-a-21st-Century-Proof.pdf">Leslie Lamport, "How to Write a 21st Century Proof" (free PDF from Microsoft Research)</a></li>
+<li><a href="https://lamport.azurewebsites.net/latex/latex.html">Lamport's page of LaTeX packages, which has pf2.sty and its documentation</a></li>
+</ul>
+<p>Prepared with the assistance of Claude Fable 5.2, an AI model from Anthropic.</p>
+
+</main>
+<footer class="bar"><nav class="pages" aria-label="Pages, again"><a href="index.html">Contents</a> <a href="check-a-step.html" rel="prev">Previous: Changing a step and checking it with Lean</a> <a href="prepare-a-proof-for-a-class.html" rel="next">Next: Preparing a proof for a class</a></nav></footer>
+</body>
+</html>

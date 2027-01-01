@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lamport proof viewer</title>
-<meta name="claude:search" content="A prototype viewer for structured proofs in Leslie Lamport's hierarchical style. It shows a proof that pi is transcendental as numbered steps that open level by level, with links between steps, the Lean 4 code for each step and the Mathlib theorems each step rests on. Navy and gold, plain layout. Also called a proof outline or proof browser.">
+<title>Proof Workbench</title>
+<meta name="claude:search" content="A prototype for reading and writing structured proofs in Leslie Lamport's hierarchical style. It turns a Lean 4 file into an outline of numbered steps, draws a map of which step uses which, and gives fields where a mathematician or a student writes the explanation of each step. The finished proof file can be copied or downloaded. Navy and gold, plain layout. Also called a proof outline editor or proof browser.">
 <style>
 /* Plan: one light theme in the SMCM palette; a single reading column; nesting shown by indent and a rule. */
 :root {
@@ -20,6 +20,7 @@
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { background: var(--white); }
 body { margin: 0; overflow-wrap: anywhere; background: var(--white); color: var(--navy); font-family: var(--body-font); font-size: 1rem; line-height: 1.5; }
 a { color: var(--navy); text-decoration: underline; text-underline-offset: 0.15em; }
@@ -34,6 +35,12 @@ header { background: var(--navy); color: var(--white); border-bottom: 6px solid 
 header .inner, main, footer { max-width: 46rem; margin: 0 auto; }
 header h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; text-wrap: balance; }
 header p { margin: 8px 0 0; }
+header a { color: var(--white); }
+header .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--white); }
+header .brand .name { font-weight: bold; font-size: 1.05rem; letter-spacing: 0.02em; color: var(--gold); }
+header nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 14px 0 0; padding: 0; }
+header nav a { display: inline-block; padding: 6px 0; }
+header :focus-visible { outline-color: var(--gold); }
 main { padding: 8px 16px 96px; }
 h2 { font-size: 1.25rem; margin: 28px 0 8px; text-wrap: balance; }
 p { margin: 8px 0; }
@@ -41,8 +48,17 @@ ul { margin: 8px 0; padding-left: 1.4rem; }
 </style>
 <header>
   <div class="inner">
-    <h1 id="page-title">Structured proof viewer</h1>
-    <p>A proof you can read at any depth. Open a step to see why it holds. This is a draft of a prototype.</p>
+    <p class="brand"><span class="name">Proof Workbench</span> <span>Simon Read, St. Mary's College of Maryland</span></p>
+    <h1 id="page-title">Structured proof workbench</h1>
+    <p>A proof you can read at any depth, and write the words for. This is a draft of a prototype.</p>
+    <nav aria-label="Help and downloads">
+      <ul>
+        <li><a href="Guides/index.html">Step-by-step guides</a></li>
+        <li><a href="Guides/index.html#setting-up-the-companion-on-your-own-computer">Set it up on your own computer</a></li>
+        <li><a href="https://drsimonread.github.io/proof-viewer/proof-workbench.zip">Download the workbench (zip)</a></li>
+        <li><a href="https://drsimonread.github.io/">More tools by Simon Read</a></li>
+      </ul>
+    </nav>
   </div>
 </header>
 
@@ -56,24 +72,136 @@ ul { margin: 8px 0; padding-left: 1.4rem; }
 .pill { display: inline-block; font-size: 0.85rem; line-height: 1.3; padding: 1px 8px; border-radius: 999px; background: var(--light-blue); color: var(--navy); white-space: nowrap; }
 .pill.words { background: var(--light-grey); }
 .pill.library { background: var(--navy); color: var(--white); }
-select { font: inherit; color: var(--navy); background: var(--white); border: 2px solid var(--navy); border-radius: 4px; padding: 6px 8px; min-height: 44px; max-width: 100%; }
-.picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0 0; font-weight: bold; }
+.pill.todo { background: var(--gold); }
+select, input[type="text"], textarea { font: inherit; color: var(--navy); background: var(--white); border: 2px solid var(--navy); border-radius: 4px; padding: 6px 8px; max-width: 100%; }
+select { min-height: 44px; }
+textarea, input[type="text"] { width: 100%; display: block; }
+textarea { font-family: var(--body-font); resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.picker { font-weight: bold; margin-top: 16px; }
+button, .file-button { font: inherit; color: var(--white); background: var(--navy); border: 2px solid var(--navy); border-radius: 4px; padding: 8px 14px; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; }
+button[aria-pressed="true"] { background: var(--gold); color: var(--navy); font-weight: bold; }
+button.quiet { background: var(--white); color: var(--navy); }
+.file-button:focus-within { outline: 3px solid var(--red); outline-offset: 2px; }
+.row label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.row input[type="checkbox"] { width: 1.25rem; height: 1.25rem; accent-color: var(--navy); }
+.workbench { border: 2px solid var(--navy); padding: 4px 14px 10px; margin: 16px 0; }
+.workbench h2 { margin-top: 10px; }
 </style>
-<div class="picker" id="picker-row" hidden>
+<div class="row picker" id="picker-row" hidden>
   <label for="proof-picker">Proof:</label>
   <select id="proof-picker"></select>
 </div>
+
+<section class="workbench" id="workbench" hidden aria-labelledby="workbench-heading">
+  <h2 id="workbench-heading">Work on a proof</h2>
+  <p>New here? The guides take you through each task one action at a time: <a href="Guides/read-a-proof.html">read a proof</a>, <a href="Guides/outline-a-lean-file.html">make an outline from a Lean file</a>, <a href="Guides/check-a-step.html">change a step and check it with Lean</a>, <a href="Guides/make-a-paper.html">make a paper</a> or <a href="Guides/prepare-a-proof-for-a-class.html">prepare a proof for a class</a>.</p>
+  <div class="row">
+    <label class="file-button" for="lean-file">Read a Lean file<input class="visually-hidden" type="file" id="lean-file"></label>
+    <label class="file-button" for="proof-file">Open a proof file<input class="visually-hidden" type="file" id="proof-file" accept=".json,application/json"></label>
+    <button type="button" id="edit-toggle" aria-pressed="false">Edit explanations</button>
+  </div>
+  <div class="row">
+    <button type="button" class="quiet" id="copy-proof">Copy the proof file</button>
+    <button type="button" class="quiet" id="download-proof">Download the proof file</button>
+  </div>
+  <div class="row">
+    <button type="button" class="quiet" id="paper-markdown">Export as a paper (Markdown)</button>
+    <button type="button" class="quiet" id="paper-latex">Export as a paper (LaTeX, for Lamport's pf2 package)</button>
+    <button type="button" class="quiet" id="paper-show">Show as a paper (to print or save as PDF)</button>
+  </div>
+  <div class="row">
+    <label for="paper-lean"><input type="checkbox" id="paper-lean"> Include the Lean code in the paper</label>
+  </div>
+  <section id="companion-box" hidden aria-labelledby="companion-heading">
+    <h3 id="companion-heading">On this computer</h3>
+    <p id="companion-text"></p>
+    <div class="row">
+      <label for="companion-lean">Lean file:</label>
+      <select id="companion-lean"></select>
+      <button type="button" id="companion-read">Read it</button>
+    </div>
+    <div class="row">
+      <label for="companion-proof">Proof file:</label>
+      <select id="companion-proof"></select>
+      <button type="button" id="companion-open">Open it</button>
+    </div>
+  </section>
+  <details id="paste-box">
+    <summary>Or paste Lean text</summary>
+    <label for="lean-paste" class="visually-hidden">Lean text</label>
+    <textarea id="lean-paste" rows="6" spellcheck="false"></textarea>
+    <div class="row"><button type="button" id="paste-build">Build the outline</button></div>
+  </details>
+  <div id="reader-options" hidden>
+    <div class="row">
+      <label for="root-picker">Main theorem:</label>
+      <select id="root-picker"></select>
+    </div>
+    <div class="row">
+      <label for="cone-only"><input type="checkbox" id="cone-only" checked> Show only what the main theorem needs</label>
+    </div>
+    <div class="row">
+      <label for="every-tactic"><input type="checkbox" id="every-tactic"> Make every tactic a step (for teaching)</label>
+    </div>
+    <div class="row">
+      <label for="checker-address">Address of a Lean checker (optional):
+        <input type="text" id="checker-address" spellcheck="false" autocomplete="off" aria-describedby="checker-hint"></label>
+    </div>
+    <p class="hint" id="checker-hint">With a checker, Lean's messages come back onto the steps they belong to. Without one, each step can still be opened in the Lean playground. The easiest checker is the companion, which uses Lean on your own computer: see the setup guide for <a href="Guides/set-up-companion-macos.html">macOS</a>, <a href="Guides/set-up-companion-windows.html">Windows</a> or <a href="Guides/set-up-companion-linux.html">Linux</a>.</p>
+  </div>
+  <p id="work-status" role="status"></p>
+  <label for="copy-fallback" class="visually-hidden">The proof file, to copy by hand</label>
+  <textarea id="copy-fallback" rows="6" hidden readonly spellcheck="false"></textarea>
+</section>
+
 <section id="about" hidden>
   <div class="notice">
-    <p><strong>What is checked.</strong> <span class="pill">Lean</span> marks a step with Lean code behind it, which Lean has checked. <span class="pill library">Mathlib</span> marks a step that rests on Lean's mathematics library: either a theorem the proof uses without opening, or a quoted piece of Mathlib's own proof. Mathlib's code is checked when Mathlib is built, not by this page. The words are an explanation written for people. Nothing checks the words, so read them critically.</p>
+    <p><strong>What is checked.</strong> <span class="pill">Lean</span> marks a step with Lean code behind it. <span class="pill library">Mathlib</span> marks a step that rests on Lean's mathematics library. <span class="pill todo">needs words</span> marks a step nobody has explained yet. The words are written for people and nothing checks them, so read them critically.</p>
     <p id="checked-with"></p>
+    <p id="progress"></p>
   </div>
   <div id="problems"></div>
 </section>
 
+<style>
+.edit { border: 2px dashed var(--navy); padding: 6px 10px 10px; margin: 10px 0; }
+.edit label { display: block; font-weight: bold; font-size: 0.95rem; margin-top: 8px; }
+.edit .hint { font-size: 0.9rem; margin: 6px 0 0; }
+#companion-box { border: 2px solid var(--navy); padding: 4px 12px 12px; margin: 12px 0; }
+#companion-box h3 { margin: 8px 0 4px; }
+#companion-box select { min-width: 0; flex: 1 1 10rem; }
+body.paper-mode > :not(#paper) { display: none !important; }
+#paper { background: var(--white); color: var(--navy); max-width: 46rem; margin: 0 auto; padding: 12px 16px 40px; }
+#paper h1 { font-size: 1.5rem; }
+#paper h2 { font-size: 1.15rem; margin-top: 1.4em; }
+#paper p { margin: 0.45em 0; overflow-wrap: anywhere; }
+#paper .paper-step { margin-top: 0.7em; }
+#paper pre { margin: 0.4em 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#paper ul { margin: 0.4em 0; }
+.paper-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+@media print {
+  .paper-tools { display: none !important; }
+  body.paper-mode { background: var(--white); }
+  #paper { max-width: none; padding: 0; font-size: 11pt; }
+  #paper .paper-step, #paper pre { break-inside: avoid; }
+  #paper h2 { break-after: avoid; }
+}
+.try { border-top: 2px solid var(--light-grey); margin-top: 12px; padding-top: 4px; }
+.try textarea { font-family: var(--code-font); font-size: 0.85rem; line-height: 1.45; white-space: pre; overflow-x: auto; }
+.try .row { margin-top: 8px; }
+.try a.file-button { text-decoration: none; }
+.lean-messages { list-style: none; margin: 8px 0 0; padding: 0; }
+.lean-messages li { border-left: 6px solid var(--navy); padding: 2px 0 2px 10px; margin: 8px 0; }
+.lean-messages li.error { border-left-color: var(--red); }
+.lean-messages .where { font-weight: bold; margin: 0; }
+.lean-messages li.error .where { color: var(--red); }
+.lean-messages pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
 <section id="setting" hidden aria-labelledby="setting-heading">
   <h2 id="setting-heading">Background</h2>
   <div id="setting-text"></div>
+  <div id="setting-edit"></div>
 </section>
 
 <style>
@@ -83,8 +211,10 @@ select { font: inherit; color: var(--navy); background: var(--white); border: 2p
 .links { font-size: 0.95rem; margin: 6px 0; }
 .links a, a.ref { white-space: nowrap; }
 details.lean { margin: 8px 0; }
-details.lean > summary { cursor: pointer; font-size: 0.95rem; padding: 4px 0; }
+details.lean > summary, #paste-box > summary { cursor: pointer; font-size: 0.95rem; padding: 4px 0; }
 pre { margin: 6px 0 0; padding: 10px 12px; background: var(--light-grey); color: var(--navy); font-family: var(--code-font); font-size: 0.85rem; line-height: 1.45; overflow-x: auto; }
+code { font-family: var(--code-font); font-size: 0.88em; }
+code.statement { white-space: pre-wrap; }
 </style>
 <section id="definitions" hidden aria-labelledby="definitions-heading">
   <h2 id="definitions-heading">Definitions</h2>
@@ -100,17 +230,25 @@ pre { margin: 6px 0 0; padding: 10px 12px; background: var(--light-grey); color:
 </section>
 
 <style>
-.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 12px; }
-button { font: inherit; color: var(--white); background: var(--navy); border: 2px solid var(--navy); border-radius: 4px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
-button[aria-pressed="true"] { background: var(--gold); color: var(--navy); font-weight: bold; }
-.controls label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
-.controls input { width: 1.25rem; height: 1.25rem; accent-color: var(--navy); }
+.map-scroll { overflow-x: auto; border: 1px solid var(--light-grey); margin-top: 8px; }
+.map-scroll svg { display: block; font-family: var(--body-font); }
+.map-scroll a:focus-visible rect { stroke: var(--red); stroke-width: 4; }
+.map-scroll a { cursor: pointer; text-decoration: none; }
+</style>
+<section id="map" hidden aria-labelledby="map-heading">
+  <h2 id="map-heading">Map of the proof</h2>
+  <p id="map-caption"></p>
+  <div class="map-scroll" id="map-drawing" tabindex="0" role="group" aria-label="Map of which step uses which. Every link in it also appears in the steps below."></div>
+</section>
+
+<style>
 details.step { border-top: 1px solid var(--light-grey); }
 details.step > summary { cursor: pointer; padding: 10px 4px; display: block; list-style: none; }
 details.step > summary::-webkit-details-marker { display: none; }
 details.step > summary::before { content: "+"; display: inline-block; width: 1.2rem; font-weight: bold; }
 details.step[open] > summary::before { content: "\2212"; }
 .label { font-weight: bold; white-space: nowrap; margin-right: 4px; }
+.tag { font-family: var(--code-font); font-size: 0.85rem; font-weight: bold; margin-right: 6px; }
 .step-body { margin: 0 0 12px 8px; padding-left: 12px; border-left: 4px solid var(--light-blue); }
 @media (max-width: 600px) { .step-body { margin-left: 2px; padding-left: 8px; border-left-width: 3px; } }
 mjx-container { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
@@ -119,8 +257,8 @@ mjx-container { display: inline-block; max-width: 100%; overflow-x: auto; overfl
 </style>
 <section id="proof" hidden aria-labelledby="proof-heading">
   <h2 id="proof-heading">Proof</h2>
-  <div class="controls" id="controls" role="group" aria-label="How much of the proof to show"></div>
-  <div class="controls">
+  <div class="row" id="controls" role="group" aria-label="How much of the proof to show"></div>
+  <div class="row">
     <label for="open-lean"><input type="checkbox" id="open-lean"> Open every Lean block</label>
   </div>
   <div id="steps"></div>
@@ -131,35 +269,63 @@ mjx-container { display: inline-block; max-width: 100%; overflow-x: auto; overfl
 <style>
 footer { padding: 16px; border-top: 1px solid var(--light-grey); font-size: 0.95rem; }
 footer pre { white-space: pre-wrap; max-height: 24rem; overflow-y: auto; }
+footer h3 { font-size: 1.1rem; margin: 12px 0 4px; }
+footer h4 { font-size: 1rem; margin: 12px 0 4px; }
 </style>
+<section id="paper" hidden aria-label="The proof as a paper">
+  <div class="paper-tools">
+    <button type="button" id="paper-print">Print or save as PDF</button>
+    <button type="button" class="quiet" id="paper-back">Back to the workbench</button>
+  </div>
+  <article id="paper-text"></article>
+</section>
+
 <footer>
   <p id="credits"></p>
   <ul id="sources"></ul>
   <div id="licences"></div>
-  <p>The layout follows Leslie Lamport, <a href="https://microsoft.com/en-us/research/wp-content/uploads/2016/12/How-to-Write-a-21st-Century-Proof.pdf">"How to Write a 21st Century Proof" (free PDF from Microsoft Research)</a>. Viewer by Simon Read and Claude (Claude Fable 5.2).</p>
+  <p>The layout follows Leslie Lamport, <a href="https://microsoft.com/en-us/research/wp-content/uploads/2016/12/How-to-Write-a-21st-Century-Proof.pdf">"How to Write a 21st Century Proof" (free PDF from Microsoft Research)</a>. The map of the proof, and the way it tells a link in a statement from a link in a proof, follow the idea of <a href="https://arxiv.org/abs/2604.16347">Lean Atlas</a>, which takes those links from Lean itself; this page only reads the Lean file as text. Workbench by Simon Read and Claude (Claude Fable 5.2).</p>
+  <p>The Proof Workbench is a personal project of Simon Read, Associate Professor of Computer Science at St. Mary's College of Maryland. It is not an official publication of the College.</p>
+  <p><strong>This tool was written by an AI.</strong> Claude wrote all of its code and the example proofs, at Simon Read's direction, and no person has yet reviewed the code. The statement below is the log of the conversation that made it: what Simon asked for, what Claude did, what was checked and what was not.</p>
+  <details class="lean" id="ai-use">
+    <summary>How AI was used to make this tool: the chat log</summary>
+    <div id="ai-use-text"><p>Open this section to load the statement.</p></div>
+  </details>
 </footer>
 
 <script>
 window.MathJax = { tex: { inlineMath: [["$", "$"]] }, startup: { typeset: false } };
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<script src="lean-reader.js"></script>
 <script>
 "use strict";
 
-// The viewer reads files that sit beside this page: a proof (JSON) and the
-// Lean source it names. To offer another proof, add it to PROOFS.
+// The workbench reads files that sit beside this page. A proof is either a
+// proof file (JSON) or a Lean file, which the Lean reader turns into an outline.
 const PROOFS = [
-  { file: "pi-transcendental-proof.json", label: "\u03C0 is transcendental" }
+  { file: "pi-transcendental-proof.json", label: "\u03C0 is transcendental (explained)" },
+  { file: "even-numbers.lean", label: "Even numbers (a Lean file waiting for words)" }
 ];
+const DRAFT_KEY = "lamport-proof-workbench-draft";
+const CHECKER_KEY = "lamport-proof-workbench-checker";
+const SVG = "http://www.w3.org/2000/svg";
 
-let proof;       // the parsed data file
-let leanBlocks;  // Lean declaration name -> its source text
+let proof;       // the proof being shown
+let leanBlocks;  // for hand-written proofs: Lean declaration name -> source text
 let stepsById;   // step id -> { step, parentId, depth, number }
 let usedBy;      // step or definition id -> ids of the steps that cite it
 let problems;    // messages about broken links and unmatched Lean
 let maxDepth;
 let visited;     // ids to go back to
 let lastTarget;
+let editing;     // true while the explanation fields are shown
+let views;       // step id -> the parts of its display that change when edited
+let firstRender;
+let proposals = {};  // step key -> Lean text proposed for that step and not yet kept
+let pageTitle = "";   // the page's own title, put back after the paper view
+let companion = null;  // what the companion program said about itself, when the page is served by it
+let artifactDownloads;  // the artifact viewer's way of saving a file, when there is one
 
 async function loadText(fileName) {
   let response;
@@ -234,11 +400,30 @@ function refsIn(text) {
   return found;
 }
 
+// Everything a step cites: the links written in its words, and the links
+// listed for it (by the Lean reader or by hand).
+function targetsOf(step) {
+  let targets;
+  targets = refsIn([step.claim, step.note, step.proof].join(" "));
+  for (const target of (step.statementUses || []).concat(step.uses || [])) {
+    if (!targets.includes(target)) {
+      targets.push(target);
+    }
+  }
+  return targets;
+}
+
+function targetExists(target) {
+  if (target.startsWith("def:")) {
+    return proof.definitions.some((definition) => definition.id === target.slice(4));
+  }
+  return Boolean(stepsById[target]);
+}
+
 function collectUses() {
+  usedBy = {};
   for (const id of Object.keys(stepsById)) {
-    let step;
-    step = stepsById[id].step;
-    for (const target of refsIn([step.claim, step.note, step.proof].join(" "))) {
+    for (const target of targetsOf(stepsById[id].step)) {
       if (!usedBy[target]) {
         usedBy[target] = [];
       }
@@ -277,8 +462,11 @@ function chainLabel(id) {
 function inScope(targetId, fromId) {
   let targetParent;
   let current;
+  if (!stepsById[fromId]) {
+    return false;
+  }
   targetParent = stepsById[targetId].parentId;
-  current = fromId ? stepsById[fromId].parentId : null;
+  current = stepsById[fromId].parentId;
   while (true) {
     if (current === targetParent) {
       return true;
@@ -299,8 +487,7 @@ function makeLink(targetId, fromId) {
   if (targetId.startsWith("def:")) {
     definition = proof.definitions.find((candidate) => candidate.id === targetId.slice(4));
     if (!definition) {
-      problems.push("Step " + (fromId || "?") + " cites a definition that doesn't exist: " + targetId + ".");
-      return document.createTextNode(targetId);
+      return document.createTextNode("[" + targetId + "]");
     }
     link.textContent = definition.term;
     link.setAttribute("aria-label", definition.term + " (definition)");
@@ -308,13 +495,12 @@ function makeLink(targetId, fromId) {
     link.textContent = fromId && inScope(targetId, fromId) ? shortLabel(targetId) : chainLabel(targetId);
     link.setAttribute("aria-label", "step " + targetId);
   } else {
-    problems.push("Step " + (fromId || "?") + " cites a step that doesn't exist: " + targetId + ".");
     return document.createTextNode("[" + targetId + "]");
   }
   link.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
-    goTo(targetId, fromId);
+    goTo(targetId, stepsById[fromId] ? fromId : null);
   });
   return link;
 }
@@ -355,93 +541,394 @@ function makeItems(items, fromId) {
   return list;
 }
 
-function makeLean(name, caseName, owner) {
+function makeCodeBlock(title, code, label) {
   let details;
-  let summary;
-  let code;
+  let block;
+  details = makeElement("details", "lean");
+  details.append(makeElement("summary", "", title));
+  block = makeElement("pre");
+  block.tabIndex = 0;
+  block.setAttribute("aria-label", label);
+  block.append(makeElement("code", "", code));
+  details.append(block);
+  return details;
+}
+
+// The Lean code behind a step or a definition: either carried in the proof
+// file (leanText) or looked up by name in the Lean file beside it (lean).
+function makeLean(item, owner) {
   let block;
   let title;
-  block = leanBlocks[name];
-  if (block && caseName) {
-    block = readLeanCase(block, caseName);
+  if (item.leanText) {
+    title = item.leanName || item.tag || "this step";
+    return makeCodeBlock("Lean: " + title, item.leanText, "Lean code for " + title);
   }
-  title = caseName ? name + ", case " + caseName : name;
+  if (!item.lean) {
+    return document.createTextNode("");
+  }
+  block = leanBlocks[item.lean];
+  if (block && item.leanCase) {
+    block = readLeanCase(block, item.leanCase);
+  }
+  title = item.leanCase ? item.lean + ", case " + item.leanCase : item.lean;
   if (!block) {
     problems.push(owner + " names Lean code that isn't in " + proof.leanFile + ": " + title + ".");
     return document.createTextNode("");
   }
-  details = makeElement("details", "lean");
-  summary = makeElement("summary", "", "Lean: " + title);
-  code = makeElement("pre");
-  code.tabIndex = 0;
-  code.setAttribute("aria-label", "Lean code for " + title);
-  code.append(makeElement("code", "", block));
-  details.append(summary, code);
-  return details;
+  return makeCodeBlock("Lean: " + title, block, "Lean code for " + title);
 }
 
 // A theorem or definition from the library that a step uses but doesn't open.
 function makeLibrary(entry) {
   let details;
-  let code;
-  details = makeElement("details", "lean");
-  details.append(makeElement("summary", "", "Mathlib: " + entry.name));
-  if (entry.says) {
-    details.append(makeElement("p", "", entry.says));
-  }
+  details = makeCodeBlock("Mathlib: " + entry.name, entry.statement, "Mathlib statement of " + entry.name);
   if (entry.where) {
-    details.append(makeElement("p", "links", "In " + entry.where));
+    details.querySelector("summary").after(makeElement("p", "links", "In " + entry.where));
   }
-  code = makeElement("pre");
-  code.tabIndex = 0;
-  code.setAttribute("aria-label", "Mathlib statement of " + entry.name);
-  code.append(makeElement("code", "", entry.statement));
-  details.append(code);
+  if (entry.says) {
+    details.querySelector("summary").after(makeElement("p", "", entry.says));
+  }
   return details;
 }
 
-function makeUsedBy(id) {
+function makeLinkLine(words, ids, fromId) {
   let line;
   let first;
-  if (!usedBy[id]) {
-    return document.createTextNode("");
-  }
-  line = makeElement("p", "links", "Used by: ");
+  line = makeElement("p", "links", words);
   first = true;
-  for (const userId of usedBy[id]) {
+  for (const id of ids) {
     if (!first) {
       line.append(", ");
     }
-    line.append(makeLink(userId, stepsById[id] ? id : null));
+    line.append(makeLink(id, fromId));
     first = false;
   }
   return line;
 }
 
-function renderDefinitions() {
-  let list;
-  list = document.getElementById("definition-list");
-  for (const definition of proof.definitions) {
-    let box;
-    let text;
-    box = makeElement("div", "definition");
-    box.id = "def-" + definition.id;
-    box.tabIndex = -1;
-    text = makeElement("p");
-    text.append(makeElement("span", "term", definition.term), ". ", renderText(definition.text, null));
-    box.append(text);
-    if (definition.items) {
-      box.append(makeItems(definition.items, null));
-    }
-    box.append(makeUsedBy("def:" + definition.id));
-    if (definition.lean) {
-      box.append(makeLean(definition.lean, null, "The definition of " + definition.term));
-    }
-    for (const entry of definition.library || []) {
-      box.append(makeLibrary(entry));
-    }
-    list.append(box);
+function hasWords(step) {
+  return Boolean((step.claim || "").trim() || (step.proof || "").trim());
+}
+
+// ---- One step ----
+
+function fillClaim(element, step) {
+  element.replaceChildren();
+  if ((step.claim || "").trim()) {
+    element.append(renderText(step.claim, step.id));
+  } else if (step.leanClaim) {
+    element.append(makeElement("code", "statement", step.leanClaim));
+  } else if (step.qed) {
+    element.append("Q.E.D.");
+  } else {
+    element.append("(nothing written yet)");
   }
+}
+
+function fillPills(element, step) {
+  element.replaceChildren();
+  if (step.lean || step.leanText) {
+    element.append(makeElement("span", "pill", "Lean"), " ");
+  }
+  if (step.library) {
+    element.append(makeElement("span", "pill library", "Mathlib"), " ");
+  }
+  if (!hasWords(step)) {
+    element.append(makeElement("span", proof.generated ? "pill todo" : "pill words", proof.generated ? "needs words" : "words only"));
+  } else if (!step.lean && !step.leanText && !step.library) {
+    element.append(makeElement("span", "pill words", "words only"));
+  }
+}
+
+function fillWords(view, step) {
+  fillClaim(view.claim, step);
+  fillPills(view.pills, step);
+  view.note.replaceChildren(renderText(step.note, step.id));
+  view.note.hidden = !(step.note || "").trim();
+  view.proof.replaceChildren(makeElement("span", "proof-word", "PROOF: "), renderText(step.proof, step.id));
+  view.proof.hidden = !(step.proof || "").trim();
+}
+
+function typeset(elements) {
+  if (window.MathJax && window.MathJax.typesetPromise) {
+    return window.MathJax.typesetPromise(elements).catch(() => {});
+  }
+  return Promise.resolve();
+}
+
+function makeField(labelText, id, value, rows, onInput, onChange) {
+  let label;
+  let field;
+  label = makeElement("label", "", labelText);
+  label.htmlFor = id;
+  if (rows > 0) {
+    field = document.createElement("textarea");
+    field.rows = rows;
+  } else {
+    field = document.createElement("input");
+    field.type = "text";
+    field.spellcheck = false;
+  }
+  field.id = id;
+  field.value = value || "";
+  field.addEventListener("input", () => {
+    onInput(field.value);
+    saveDraft();
+  });
+  field.addEventListener("change", () => onChange(field));
+  label.append(field);
+  return label;
+}
+
+function makeStepEditor(step) {
+  let box;
+  let refresh;
+  let message;
+  let hint;
+  box = makeElement("div", "edit");
+  refresh = () => {
+    fillWords(views[step.id], step);
+    typeset([views[step.id].claim, views[step.id].note, views[step.id].proof]);
+    showProgress();
+  };
+  box.append(makeField("What this step says", "claim-" + domId(step.id), step.claim, 2, (value) => { step.claim = value; }, refresh));
+  box.append(makeField("Why it holds", "proof-" + domId(step.id), step.proof, 3, (value) => { step.proof = value; }, refresh));
+  box.append(makeField("A note for the reader (optional)", "note-" + domId(step.id), step.note, 2, (value) => { step.note = value; }, refresh));
+  message = makeElement("p", "hint");
+  message.setAttribute("role", "status");
+  box.append(makeField("Steps and definitions this step uses", "uses-" + domId(step.id), (step.uses || []).join(", "), 0, () => {}, (field) => {
+    let wanted;
+    let unknown;
+    wanted = field.value.split(/[\s,;]+/).filter((part) => part);
+    unknown = wanted.filter((target) => !targetExists(target));
+    step.uses = wanted.filter((target) => targetExists(target));
+    message.textContent = unknown.length > 0
+      ? "Not found, so left out: " + unknown.join(", ") + "."
+      : "Links saved. They are redrawn when you leave editing.";
+    saveDraft();
+  }));
+  box.append(message);
+  hint = makeElement("p", "hint", "Write ");
+  hint.append(makeElement("code", "", "$x^2$"), " for maths, and ", makeElement("code", "", "[[3]]"), " or ", makeElement("code", "", "[[def:name]]"), " for a link to step 3 or to a definition. This step is number " + step.id + ".");
+  box.append(hint);
+  if (proof.generated && proof.leanSource && step.lines) {
+    box.append(makeLeanEditor(step));
+  }
+  return box;
+}
+
+// ----- Proposing a change to one step and checking it with Lean -----
+//
+// A proof read from a Lean file keeps the whole file, and every step knows
+// which lines of it are its own. A proposal replaces those lines; Lean then
+// checks the whole file, because a step cannot be checked on its own.
+
+function stepRows(step) {
+  return proof.leanSource.split("\n").slice(step.lines[0], step.lines[1] + 1).join("\n");
+}
+
+function withProposal(step, text) {
+  let rows;
+  rows = proof.leanSource.split("\n");
+  rows.splice(step.lines[0], step.lines[1] - step.lines[0] + 1, ...text.replace(/\s+$/, "").split("\n"));
+  return rows.join("\n");
+}
+
+function playgroundAddress(code) {
+  return "https://live.lean-lang.org/#code=" + encodeURIComponent(code);
+}
+
+// Accepts {"messages": [...]}, a bare list, or the lines Lean prints with
+// --json. Lean counts lines from 1 and columns from 0.
+function readMessages(replyText) {
+  let parsed;
+  let list;
+  try {
+    parsed = JSON.parse(replyText);
+    list = Array.isArray(parsed) ? parsed : (parsed.messages || (parsed.severity ? [parsed] : []));
+  } catch (error) {
+    list = [];
+    for (const line of replyText.split("\n")) {
+      if (line.trim().startsWith("{")) {
+        list.push(JSON.parse(line));
+      }
+    }
+  }
+  return list.map((message) => ({
+    severity: message.severity || "error",
+    line: message.line !== undefined ? message.line : (message.pos ? message.pos.line : 0),
+    column: message.column !== undefined ? message.column : (message.pos ? message.pos.column : 0),
+    text: String(message.text !== undefined ? message.text : (message.data !== undefined ? message.data : (message.message || "")))
+  }));
+}
+
+function deepestStepAt(row) {
+  let found;
+  function look(steps) {
+    for (const candidate of steps) {
+      if (candidate.lines && candidate.lines[0] <= row && row <= candidate.lines[1]) {
+        found = candidate;
+        look(candidate.steps || []);
+      }
+    }
+  }
+  found = null;
+  look(proof.steps);
+  return found;
+}
+
+// Says where a message falls: in the proposal, or in another step (whose
+// lines have moved if the proposal is longer or shorter than what it replaces).
+function placeMessage(message, step, proposalRows) {
+  let row;
+  let oldRows;
+  let other;
+  row = message.line - 1;
+  oldRows = step.lines[1] - step.lines[0] + 1;
+  if (message.line < 1) {
+    return "Lean gave no line for this";
+  }
+  if (row >= step.lines[0] && row < step.lines[0] + proposalRows) {
+    return "In your step, line " + (row - step.lines[0] + 1) + ", column " + (message.column + 1);
+  }
+  other = deepestStepAt(row < step.lines[0] ? row : row - (proposalRows - oldRows));
+  if (other && other.id !== step.id) {
+    return "In step " + other.id + (row < step.lines[0] ? " (earlier" : " (later") + " in the file), line " + message.line + " of the file";
+  }
+  return "Elsewhere in the file, line " + message.line;
+}
+
+function showMessages(list, messages, step, proposalRows) {
+  list.replaceChildren();
+  for (const message of messages) {
+    let item;
+    item = makeElement("li", message.severity === "error" ? "error" : "");
+    item.append(
+      makeElement("p", "where", (message.severity === "error" ? "Error. " : message.severity === "warning" ? "Warning. " : "Note. ") + placeMessage(message, step, proposalRows) + ":"),
+      makeElement("pre", "", message.text)
+    );
+    list.append(item);
+  }
+}
+
+async function checkStep(step, text, status, list) {
+  let address;
+  let reply;
+  let messages;
+  let errors;
+  address = document.getElementById("checker-address").value.trim();
+  list.replaceChildren();
+  status.textContent = "Asking Lean to check the whole file with your step in place\u2026" + (companion ? " A file that uses Mathlib can take a minute or more." : "");
+  try {
+    if (companion) {
+      messages = readMessages(JSON.stringify(await askCompanion("companion/check", { fileName: proof.generated.fileName, code: withProposal(step, text) })));
+    } else {
+      reply = await fetch(address, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: proof.generated.fileName, code: withProposal(step, text) })
+      });
+      if (!reply.ok) {
+        throw new Error("it answered with status " + reply.status);
+      }
+      messages = readMessages(await reply.text());
+    }
+  } catch (error) {
+    status.textContent = "Lean did not check the file (" + error.message + "). Nothing has been changed. You can still open the file in the Lean playground.";
+    return;
+  }
+  errors = messages.filter((message) => message.severity === "error").length;
+  status.textContent = errors > 0
+    ? "Lean found " + errors + (errors === 1 ? " error." : " errors.") + " Nothing has been changed."
+    : "Lean found no errors in the whole file with your step in place." + (messages.length > 0 ? " It did have something to say:" : "");
+  showMessages(list, messages, step, text.replace(/\s+$/, "").split("\n").length);
+}
+
+function makeLeanEditor(step) {
+  let box;
+  let field;
+  let label;
+  let row;
+  let check;
+  let open;
+  let keep;
+  let back;
+  let status;
+  let list;
+  let original;
+  let id;
+  original = stepRows(step);
+  id = "lean-" + domId(step.id);
+  box = makeElement("div", "try");
+  label = makeElement("label", "", "This step's Lean (lines " + (step.lines[0] + 1) + " to " + (step.lines[1] + 1) + " of " + proof.generated.fileName + ")");
+  label.htmlFor = id;
+  field = document.createElement("textarea");
+  field.id = id;
+  field.rows = Math.min(16, original.split("\n").length + 1);
+  field.spellcheck = false;
+  field.autocapitalize = "off";
+  field.value = proposals[step.key] !== undefined ? proposals[step.key] : original;
+  label.append(field);
+  status = makeElement("p", "hint");
+  status.setAttribute("role", "status");
+  list = makeElement("ul", "lean-messages");
+  row = makeElement("div", "row");
+  check = makeElement("button", "", "Check with Lean");
+  check.type = "button";
+  open = makeElement("a", "file-button", "Open in the Lean playground");
+  open.target = "_blank";
+  open.rel = "noopener";
+  keep = makeElement("button", "quiet", "Keep this change");
+  keep.type = "button";
+  back = makeElement("button", "quiet", "Put it back");
+  back.type = "button";
+  function refresh() {
+    let changed;
+    changed = field.value.replace(/\s+$/, "") !== original.replace(/\s+$/, "");
+    open.href = playgroundAddress(withProposal(step, field.value));
+    keep.disabled = !changed;
+    back.disabled = !changed;
+  }
+  field.addEventListener("input", () => {
+    proposals[step.key] = field.value;
+    refresh();
+  });
+  check.addEventListener("click", () => {
+    if (!companion && document.getElementById("checker-address").value.trim() === "") {
+      list.replaceChildren();
+      status.textContent = "No Lean checker is set up (see the box under the reader's options), so nothing was checked here. Use the playground button instead.";
+      return;
+    }
+    checkStep(step, field.value, status, list);
+  });
+  open.addEventListener("click", () => {
+    status.textContent = "The playground opens with the whole file and your step in place. Your step is lines " + (step.lines[0] + 1) + " to " + (step.lines[0] + field.value.replace(/\s+$/, "").split("\n").length) + " there. Its messages stay there: this page cannot read them.";
+  });
+  keep.addEventListener("click", async () => {
+    let source;
+    let key;
+    let entry;
+    source = withProposal(step, field.value);
+    key = step.key;
+    proposals = {};
+    await readLean(source, proof.generated.fileName, proof.generated, false);
+    entry = Object.values(stepsById).find((candidate) => candidate.step.key === key);
+    say("Your change is now part of the file this outline is read from. Lean has not checked it unless you asked it to. Download the proof file to keep it.");
+    if (entry) {
+      goTo(entry.step.id, null);
+    }
+  });
+  back.addEventListener("click", () => {
+    field.value = original;
+    delete proposals[step.key];
+    list.replaceChildren();
+    status.textContent = "Put back as it was.";
+    refresh();
+  });
+  row.append(check, open, keep, back);
+  box.append(label, row, status, list);
+  refresh();
+  return box;
 }
 
 function renderStep(step) {
@@ -450,7 +937,9 @@ function renderStep(step) {
   let summary;
   let label;
   let body;
-  let proofLine;
+  let view;
+  let own;
+  let stated;
   entry = stepsById[step.id];
   details = makeElement("details", "step");
   details.id = domId(step.id);
@@ -458,42 +947,240 @@ function renderStep(step) {
   summary = document.createElement("summary");
   label = makeElement("span", "label", shortLabel(step.id) + ".");
   label.setAttribute("aria-hidden", "true");
-  summary.append(makeElement("span", "visually-hidden", "Step " + step.id + ": "), label, " ", renderText(step.claim, step.id), " ");
-  if (step.lean) {
-    summary.append(makeElement("span", "pill", "Lean"), " ");
+  view = { claim: makeElement("span", "claim"), pills: makeElement("span"), note: makeElement("p"), proof: makeElement("p") };
+  views[step.id] = view;
+  summary.append(makeElement("span", "visually-hidden", "Step " + step.id + ": "), label, " ");
+  if (step.tag) {
+    summary.append(makeElement("span", "tag", step.tag));
   }
-  if (step.library) {
-    summary.append(makeElement("span", "pill library", "Mathlib"));
-  }
-  if (!step.lean && !step.library) {
-    summary.append(makeElement("span", "pill words", "words only"));
-  }
+  summary.append(view.claim, " ", view.pills);
   details.append(summary);
 
   body = makeElement("div", "step-body");
-  if (step.note) {
-    body.append(makeElement("p", "", renderText(step.note, step.id)));
-  }
-  if (step.proof) {
-    proofLine = makeElement("p");
-    proofLine.append(makeElement("span", "proof-word", "PROOF: "), renderText(step.proof, step.id));
-    body.append(proofLine);
+  body.append(view.note, view.proof);
+  fillWords(view, step);
+  if (editing) {
+    body.append(makeStepEditor(step));
   }
   if (step.steps) {
     for (const child of step.steps) {
       body.append(renderStep(child));
     }
   }
-  body.append(makeUsedBy(step.id));
-  if (step.lean) {
-    body.append(makeLean(step.lean, step.leanCase, "Step " + step.id));
+  stated = (step.statementUses || []).filter((target) => targetExists(target));
+  own = (step.uses || []).filter((target) => targetExists(target) && !stated.includes(target));
+  if (stated.length > 0) {
+    body.append(makeLinkLine("Its statement uses: ", stated, step.id));
   }
-  for (const entry of step.library || []) {
-    body.append(makeLibrary(entry));
+  if (own.length > 0) {
+    body.append(makeLinkLine(stated.length > 0 ? "Its proof also uses: " : "Uses: ", own, step.id));
+  }
+  if (usedBy[step.id]) {
+    body.append(makeLinkLine("Used by: ", usedBy[step.id], step.id));
+  }
+  if (step.mentions && step.mentions.length > 0) {
+    body.append(makeElement("p", "links", "Library names in its Lean proof (found by reading the text): " + step.mentions.join(", ") + "."));
+  }
+  body.append(makeLean(step, "Step " + step.id));
+  for (const libraryEntry of step.library || []) {
+    body.append(makeLibrary(libraryEntry));
   }
   details.append(body);
   return details;
 }
+
+function renderDefinitions() {
+  let list;
+  list = document.getElementById("definition-list");
+  for (const definition of proof.definitions) {
+    let box;
+    let text;
+    let refresh;
+    let edit;
+    box = makeElement("div", "definition");
+    box.id = "def-" + definition.id;
+    box.tabIndex = -1;
+    text = makeElement("p");
+    refresh = () => {
+      text.replaceChildren(makeElement("span", "term", definition.term), ". ");
+      if ((definition.text || "").trim()) {
+        text.append(renderText(definition.text, null));
+      } else if (proof.generated) {
+        text.append(makeElement("span", "pill todo", "needs words"));
+      }
+    };
+    refresh();
+    box.append(text);
+    if (definition.items) {
+      box.append(makeItems(definition.items, null));
+    }
+    if (editing) {
+      edit = makeElement("div", "edit");
+      edit.append(makeField("What " + definition.term + " means", "definition-" + definition.id, definition.text, 2, (value) => { definition.text = value; }, () => {
+        refresh();
+        typeset([text]);
+      }));
+      box.append(edit);
+    }
+    if (usedBy["def:" + definition.id]) {
+      box.append(makeLinkLine("Used by: ", usedBy["def:" + definition.id], null));
+    }
+    box.append(makeLean(definition, "The definition of " + definition.term));
+    for (const libraryEntry of definition.library || []) {
+      box.append(makeLibrary(libraryEntry));
+    }
+    list.append(box);
+  }
+}
+
+// ---- The map: which top-level step uses which ----
+
+function topLevelOf(id) {
+  let current;
+  current = id;
+  while (stepsById[current] && stepsById[current].parentId) {
+    current = stepsById[current].parentId;
+  }
+  return stepsById[current] ? current : null;
+}
+
+function svgElement(tag, attributes) {
+  let element;
+  element = document.createElementNS(SVG, tag);
+  for (const name of Object.keys(attributes)) {
+    element.setAttribute(name, attributes[name]);
+  }
+  return element;
+}
+
+function renderMap() {
+  let tops;
+  let edges;
+  let layer;
+  let rows;
+  let place;
+  let width;
+  let height;
+  let drawing;
+  let statedCount;
+  const BOX_WIDTH = 150;
+  const BOX_HEIGHT = 46;
+  const GAP_ACROSS = 18;
+  const GAP_DOWN = 54;
+  tops = proof.steps.map((step) => step.id);
+  edges = [];
+  function gather(step, topId) {
+    for (const target of targetsOf(step)) {
+      let targetTop;
+      let known;
+      targetTop = target.startsWith("def:") ? null : topLevelOf(target);
+      if (targetTop && targetTop !== topId) {
+        known = edges.find((edge) => edge.from === topId && edge.to === targetTop);
+        if (!known) {
+          known = { from: topId, to: targetTop, stated: true };
+          edges.push(known);
+        }
+        if (!(step.id === topId && (step.statementUses || []).includes(target))) {
+          known.stated = false;
+        }
+      }
+    }
+    for (const child of step.steps || []) {
+      gather(child, topId);
+    }
+  }
+  for (const step of proof.steps) {
+    gather(step, step.id);
+  }
+  document.getElementById("map").hidden = edges.length === 0;
+  if (edges.length === 0) {
+    return;
+  }
+  // A step sits one row below the lowest step that uses it; the theorem's own
+  // step is at the top. Edges that would point upwards (a cycle) are ignored.
+  layer = {};
+  for (const id of tops.slice().reverse()) {
+    layer[id] = 0;
+    for (const edge of edges) {
+      if (edge.to === id && layer[edge.from] !== undefined) {
+        layer[id] = Math.max(layer[id], layer[edge.from] + 1);
+      }
+    }
+    if (layer[id] === 0 && id !== tops[tops.length - 1]) {
+      layer[id] = 1;
+    }
+  }
+  rows = [];
+  for (const id of tops) {
+    if (!rows[layer[id]]) {
+      rows[layer[id]] = [];
+    }
+    rows[layer[id]].push(id);
+  }
+  rows = rows.filter((row) => row);
+  width = Math.max(...rows.map((row) => row.length)) * (BOX_WIDTH + GAP_ACROSS) + GAP_ACROSS;
+  height = rows.length * (BOX_HEIGHT + GAP_DOWN) - GAP_DOWN + 2 * GAP_ACROSS;
+  place = {};
+  rows.forEach((row, rowNumber) => {
+    let start;
+    start = (width - (row.length * (BOX_WIDTH + GAP_ACROSS) - GAP_ACROSS)) / 2;
+    row.forEach((id, column) => {
+      place[id] = { x: start + column * (BOX_WIDTH + GAP_ACROSS), y: GAP_ACROSS + rowNumber * (BOX_HEIGHT + GAP_DOWN) };
+    });
+  });
+  drawing = svgElement("svg", { width: width, height: height, viewBox: "0 0 " + width + " " + height });
+  drawing.append(svgElement("defs", {}));
+  drawing.firstChild.innerHTML = "<marker id='arrow' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#00205C'/></marker>";
+  statedCount = 0;
+  for (const edge of edges) {
+    let from;
+    let to;
+    let path;
+    from = place[edge.from];
+    to = place[edge.to];
+    if (!from || !to || to.y <= from.y) {
+      continue;
+    }
+    path = svgElement("path", {
+      d: "M" + (from.x + BOX_WIDTH / 2) + "," + (from.y + BOX_HEIGHT) + " C" + (from.x + BOX_WIDTH / 2) + "," + (from.y + BOX_HEIGHT + GAP_DOWN / 2) + " " + (to.x + BOX_WIDTH / 2) + "," + (to.y - GAP_DOWN / 2) + " " + (to.x + BOX_WIDTH / 2) + "," + (to.y - 2),
+      fill: "none", stroke: "#00205C", "stroke-width": 1.5, "marker-end": "url(#arrow)"
+    });
+    if (edge.stated) {
+      path.setAttribute("stroke-dasharray", "5 4");
+      statedCount += 1;
+    }
+    drawing.append(path);
+  }
+  for (const id of tops) {
+    let step;
+    let link;
+    let name;
+    let uses;
+    step = stepsById[id].step;
+    name = step.tag || step.lean || (step.qed ? "Q.E.D." : (step.claim || "").replace(/\$[^$]*\$|\[\[|\]\]/g, "").replace(/\s+/g, " ").trim());
+    uses = edges.filter((edge) => edge.from === id).map((edge) => edge.to);
+    link = svgElement("a", { href: "#" + domId(id), "aria-label": "Step " + id + (name ? ", " + name : "") + (uses.length > 0 ? ", uses steps " + uses.join(", ") : ", uses no other step") });
+    link.append(svgElement("rect", { x: place[id].x, y: place[id].y, width: BOX_WIDTH, height: BOX_HEIGHT, rx: 4, fill: hasWords(step) ? "#59B7E2" : "#FFFFFF", stroke: "#00205C", "stroke-width": 2 }));
+    link.append(svgElement("text", { x: place[id].x + 8, y: place[id].y + 19, "font-size": 14, "font-weight": "bold", fill: "#00205C" }));
+    link.lastChild.textContent = shortLabel(id);
+    link.append(svgElement("text", { x: place[id].x + 8, y: place[id].y + 37, "font-size": 12, fill: "#00205C" }));
+    link.lastChild.textContent = name.length > 21 ? name.slice(0, 20) + "\u2026" : name;
+    link.append(svgElement("title", {}));
+    link.lastChild.textContent = name;
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      goTo(id, null);
+    });
+    drawing.append(link);
+  }
+  document.getElementById("map-drawing").replaceChildren(drawing);
+  document.getElementById("map-caption").textContent =
+    "Each box is a top-level step; an arrow runs from a step to a step it uses. The theorem's own step is at the top. Blue boxes have words; white boxes still need them."
+    + (statedCount > 0 ? " A dashed arrow means the link is only in the step's statement." : "")
+    + " Choose a box to go to its step.";
+}
+
+// ---- The whole page ----
 
 function setLevel(level) {
   for (const details of document.querySelectorAll("details.step")) {
@@ -512,6 +1199,7 @@ function renderControls() {
     button = makeElement("button", "", level > maxDepth ? "Everything" : "Level " + level);
     button.type = "button";
     button.dataset.level = level;
+    button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => setLevel(level));
     controls.append(button);
   }
@@ -551,8 +1239,18 @@ function goTo(targetId, fromId) {
   target.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
 }
 
-function checkLeanCoverage() {
+function checkProof() {
   let named;
+  for (const id of Object.keys(stepsById)) {
+    for (const target of targetsOf(stepsById[id].step)) {
+      if (!targetExists(target)) {
+        problems.push("Step " + id + " cites something that doesn't exist: " + target + ".");
+      }
+    }
+  }
+  if (proof.generated) {
+    return;
+  }
   named = new Set([proof.theorem.lean]);
   for (const definition of proof.definitions) {
     named.add(definition.lean);
@@ -571,8 +1269,12 @@ function renderProblems() {
   let box;
   let list;
   box = document.getElementById("problems");
+  box.replaceChildren();
+  box.className = "";
   if (problems.length === 0) {
-    box.append(makeElement("p", "", "Every link in this proof leads somewhere, and every Lean declaration has a step."));
+    box.append(makeElement("p", "", proof.generated
+      ? "Every link in this outline leads somewhere. The links were found by reading the Lean text, so check them."
+      : "Every link in this proof leads somewhere, and every Lean declaration has a step."));
     return;
   }
   box.className = "problems";
@@ -584,94 +1286,12 @@ function renderProblems() {
   box.append(list);
 }
 
-async function start(dataFile) {
-  let status;
-  let theoremBox;
-  let steps;
-  status = document.getElementById("status");
-  status.hidden = false;
-  status.textContent = "Loading the proof\u2026";
-  problems = [];
-  stepsById = {};
-  usedBy = {};
-  visited = [];
-  lastTarget = null;
-  maxDepth = 1;
-  for (const id of ["setting-text", "definition-list", "theorem-box", "controls", "steps", "problems", "sources", "licences"]) {
-    document.getElementById(id).replaceChildren();
-  }
-  document.getElementById("problems").className = "";
-  document.getElementById("back").hidden = true;
-  document.getElementById("open-lean").checked = false;
-  if (window.MathJax && window.MathJax.typesetClear) {
-    window.MathJax.typesetClear();
-  }
-  try {
-    proof = JSON.parse(await loadText(dataFile));
-    leanBlocks = readLeanBlocks(await loadText(proof.leanFile));
-  } catch (error) {
-    status.textContent = "The proof could not be loaded. " + error.message;
-    return;
-  }
-  indexSteps(proof.steps, null, 1);
-  collectUses();
-
-  document.getElementById("page-title").textContent = proof.title;
-  document.getElementById("setting-heading").textContent = proof.settingTitle || "Background";
-  document.getElementById("credits").textContent = proof.credits || "";
-  for (const source of proof.sources || []) {
-    let item;
-    let link;
-    item = document.createElement("li");
-    if (source.url) {
-      link = makeElement("a", "", source.text);
-      link.href = source.url;
-      item.append(link);
-    } else {
-      item.append(source.text);
-    }
-    document.getElementById("sources").append(item);
-  }
-  for (const licence of proof.licences || []) {
-    document.getElementById("licences").append(makeLicence(licence));
-  }
-  document.getElementById("checked-with").textContent =
-    "The proof file says its Lean code (" + proof.leanFile + ") was checked with " + proof.checkedWith + ".";
-  for (const paragraph of proof.setting) {
-    document.getElementById("setting-text").append(makeElement("p", "", renderText(paragraph, null)));
-  }
-  renderDefinitions();
-  theoremBox = document.getElementById("theorem-box");
-  theoremBox.append(makeElement("p", "", renderText(proof.theorem.text, null)));
-  if (proof.theorem.items) {
-    theoremBox.append(makeItems(proof.theorem.items, null));
-  }
-  theoremBox.append(makeLean(proof.theorem.lean, null, "The theorem"));
-  steps = document.getElementById("steps");
-  for (const step of proof.steps) {
-    steps.append(renderStep(step));
-  }
-  renderControls();
-  checkLeanCoverage();
-
-  for (const section of document.querySelectorAll("main > section")) {
-    section.hidden = section.id === "definitions" && proof.definitions.length === 0;
-  }
-  status.hidden = true;
-
-  // Typeset with every step open, so MathJax can measure the text, then fold.
-  setLevel(maxDepth + 1);
-  if (window.MathJax && window.MathJax.typesetPromise) {
-    try {
-      await window.MathJax.typesetPromise();
-    } catch (error) {
-      problems.push("The maths could not be typeset: " + error.message);
-    }
-  } else {
-    problems.push("The maths library didn't load, so formulas appear as LaTeX source between dollar signs.");
-  }
-  renderProblems();
-  setLevel(1);
+function showProgress() {
+  let total;
+  let done;
+  total = Object.keys(stepsById).length;
+  done = Object.keys(stepsById).filter((id) => hasWords(stepsById[id].step)).length;
+  document.getElementById("progress").textContent = done + " of " + total + " steps have words.";
 }
 
 // A licence that covers part of the proof, with its full text loaded from a
@@ -707,14 +1327,855 @@ function makeLicence(licence) {
   return details;
 }
 
-// The page's own name for a proof, used after the # in its address.
-function proofName(entry) {
-  return entry.file.replace("-proof.json", "");
+// Show a simple Markdown file (headings, lists, paragraphs, bold, code and
+// web links) as page content. Comments in the file are left out.
+function renderMarkdown(source, container) {
+  let list;
+  let paragraph;
+  function inline(text, into) {
+    let pieces;
+    pieces = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https:\/\/[^)\s]+\))/);
+    for (const piece of pieces) {
+      let link;
+      let parts;
+      if (piece.startsWith("**") && piece.endsWith("**") && piece.length > 4) {
+        into.append(makeElement("strong", "", piece.slice(2, -2)));
+      } else if (piece.startsWith("`") && piece.endsWith("`") && piece.length > 2) {
+        into.append(makeElement("code", "", piece.slice(1, -1)));
+      } else if (piece.startsWith("[") && piece.endsWith(")")) {
+        parts = /^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/.exec(piece);
+        link = makeElement("a", "", parts[1]);
+        link.href = parts[2];
+        into.append(link);
+      } else {
+        into.append(piece);
+      }
+    }
+  }
+  container.replaceChildren();
+  list = null;
+  paragraph = null;
+  for (const line of source.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+    let heading;
+    let item;
+    heading = /^(#{1,3})\s+(.*)$/.exec(line);
+    item = /^\s*(-|\d+\.)\s+(.*)$/.exec(line);
+    if (heading) {
+      container.append(makeElement(heading[1].length === 1 ? "h3" : "h4", "", heading[2]));
+      list = null;
+      paragraph = null;
+    } else if (item) {
+      if (!list || (list.tagName === "OL") !== (item[1] !== "-")) {
+        list = document.createElement(item[1] === "-" ? "ul" : "ol");
+        container.append(list);
+      }
+      list.append(document.createElement("li"));
+      inline(item[2], list.lastChild);
+      paragraph = null;
+    } else if (line.trim() === "") {
+      list = null;
+      paragraph = null;
+    } else {
+      if (!paragraph) {
+        paragraph = document.createElement("p");
+        container.append(paragraph);
+        list = null;
+      } else {
+        paragraph.append(" ");
+      }
+      inline(line.trim(), paragraph);
+    }
+  }
 }
 
-function init() {
+function makePageEditor() {
+  let box;
+  box = makeElement("div", "edit");
+  box.append(makeField("Title", "edit-title", proof.title, 0, (value) => { proof.title = value; }, () => {
+    document.getElementById("page-title").textContent = proof.title;
+  }));
+  box.append(makeField("The theorem in words", "edit-theorem", proof.theorem.text, 3, (value) => { proof.theorem.text = value; }, () => {}));
+  box.append(makeField("Background (leave a blank line between paragraphs)", "edit-setting", (proof.setting || []).join("\n\n"), 4, (value) => {
+    proof.setting = value.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter((paragraph) => paragraph);
+  }, () => {}));
+  box.append(makeField("Credits", "edit-credits", proof.credits, 0, (value) => { proof.credits = value; }, () => {}));
+  box.append(makeElement("p", "hint", "These four are redrawn when you leave editing."));
+  return box;
+}
+
+// Draw the whole proof again from the data, keeping open what was open.
+async function render() {
+  let open;
+  let theoremBox;
+  let steps;
+  open = [...document.querySelectorAll("details.step[open]")].map((details) => details.id);
+  problems = [];
+  stepsById = {};
+  views = {};
+  visited = [];
+  lastTarget = null;
+  maxDepth = 1;
+  for (const id of ["setting-text", "setting-edit", "definition-list", "theorem-box", "controls", "steps", "sources", "licences", "map-drawing"]) {
+    document.getElementById(id).replaceChildren();
+  }
+  document.getElementById("back").hidden = true;
+  document.getElementById("open-lean").checked = false;
+  if (window.MathJax && window.MathJax.typesetClear) {
+    window.MathJax.typesetClear();
+  }
+  indexSteps(proof.steps, null, 1);
+  collectUses();
+
+  document.getElementById("page-title").textContent = proof.title;
+  document.getElementById("setting-heading").textContent = proof.settingTitle || "Background";
+  document.getElementById("credits").textContent = proof.credits || "";
+  document.getElementById("checked-with").textContent = proof.checkedWith
+    ? "The proof file says its Lean code was checked with " + proof.checkedWith + "."
+    : "This proof file doesn't say whether its Lean code has been checked. Check it in Lean before you trust it.";
+  for (const source of proof.sources || []) {
+    let item;
+    let link;
+    item = document.createElement("li");
+    if (source.url) {
+      link = makeElement("a", "", source.text);
+      link.href = source.url;
+      item.append(link);
+    } else {
+      item.append(source.text);
+    }
+    document.getElementById("sources").append(item);
+  }
+  for (const licence of proof.licences || []) {
+    document.getElementById("licences").append(makeLicence(licence));
+  }
+  for (const paragraph of proof.setting || []) {
+    document.getElementById("setting-text").append(makeElement("p", "", renderText(paragraph, null)));
+  }
+  if (proof.leftOut && proof.leftOut.length > 0) {
+    document.getElementById("setting-text").append(makeElement("p", "", "Left out because the main theorem doesn't use them: " + proof.leftOut.join(", ") + "."));
+  }
+  if (editing) {
+    document.getElementById("setting-edit").append(makePageEditor());
+  }
+  renderDefinitions();
+  theoremBox = document.getElementById("theorem-box");
+  if ((proof.theorem.text || "").trim()) {
+    theoremBox.append(makeElement("p", "", renderText(proof.theorem.text, null)));
+  } else {
+    theoremBox.append(makeElement("p", "", makeElement("span", "pill todo", "needs words")));
+  }
+  if (proof.theorem.items) {
+    theoremBox.append(makeItems(proof.theorem.items, null));
+  }
+  theoremBox.append(makeLean(proof.theorem, "The theorem"));
+  steps = document.getElementById("steps");
+  for (const step of proof.steps) {
+    steps.append(renderStep(step));
+  }
+  renderControls();
+  renderMap();
+  checkProof();
+  showProgress();
+  showReaderOptions();
+
+  for (const section of document.querySelectorAll("main > section")) {
+    if (section.id === "definitions") {
+      section.hidden = proof.definitions.length === 0;
+    } else if (section.id !== "map") {
+      section.hidden = false;
+    }
+  }
+  document.getElementById("status").hidden = true;
+
+  // Typeset with every step open, so MathJax can measure the text, then fold.
+  setLevel(maxDepth + 1);
+  if (window.MathJax && window.MathJax.typesetPromise) {
+    try {
+      await window.MathJax.typesetPromise();
+    } catch (error) {
+      problems.push("The maths could not be typeset: " + error.message);
+    }
+  } else {
+    problems.push("The maths library didn't load, so formulas appear as LaTeX source between dollar signs.");
+  }
+  renderProblems();
+  if (firstRender) {
+    setLevel(1);
+  } else {
+    for (const details of document.querySelectorAll("details.step")) {
+      details.open = open.includes(details.id);
+    }
+    for (const button of document.querySelectorAll("#controls button")) {
+      button.setAttribute("aria-pressed", "false");
+    }
+  }
+  firstRender = false;
+}
+
+// ---- Loading, reading Lean, saving ----
+
+function say(message) {
+  document.getElementById("work-status").textContent = message;
+}
+
+function normalise(loaded) {
+  loaded.definitions = loaded.definitions || [];
+  loaded.steps = loaded.steps || [];
+  loaded.theorem = loaded.theorem || { text: "" };
+  loaded.setting = loaded.setting || [];
+  return loaded;
+}
+
+async function showProof(loaded, fresh) {
+  proof = normalise(loaded);
+  leanBlocks = {};
+  if (!proof.generated && proof.leanFile) {
+    try {
+      leanBlocks = readLeanBlocks(await loadText(proof.leanFile));
+    } catch (error) {
+      say("The Lean file named by this proof could not be loaded, so its code blocks are missing.");
+    }
+  }
+  if (fresh) {
+    proposals = {};
+  }
+  firstRender = fresh;
+  await render();
+}
+
+// Copy the words from an earlier outline of the same Lean file into a new one.
+function carryWords(from, into) {
+  let words;
+  words = Object.assign({}, from.spareWords || {});
+  function gather(steps) {
+    for (const step of steps) {
+      if (step.key && (hasWords(step) || (step.note || "").trim())) {
+        words[step.key] = { claim: step.claim, note: step.note, proof: step.proof };
+      }
+      gather(step.steps || []);
+    }
+  }
+  function give(steps) {
+    for (const step of steps) {
+      if (words[step.key]) {
+        step.claim = words[step.key].claim;
+        step.note = words[step.key].note;
+        step.proof = words[step.key].proof;
+      }
+      give(step.steps || []);
+    }
+  }
+  gather(from.steps);
+  give(into.steps);
+  // Words for steps that this outline leaves out are kept for when they return.
+  into.spareWords = words;
+  into.spareDefinitions = Object.assign({}, from.spareDefinitions || {});
+  for (const definition of from.definitions) {
+    if ((definition.text || "").trim()) {
+      into.spareDefinitions[definition.key] = definition.text;
+    }
+  }
+  for (const definition of into.definitions) {
+    if (into.spareDefinitions[definition.key]) {
+      definition.text = into.spareDefinitions[definition.key];
+    }
+  }
+  if (from.generated && from.generated.root === into.generated.root) {
+    into.theorem.text = from.theorem.text;
+    into.title = from.title;
+    into.credits = from.credits;
+  }
+}
+
+async function readLean(source, fileName, options, fresh) {
+  let built;
+  try {
+    built = LeanReader.build(source, fileName, options);
+  } catch (error) {
+    say("That file could not be read as Lean. " + error.message);
+    return;
+  }
+  if (!fresh && proof && proof.generated && proof.generated.fileName === fileName) {
+    carryWords(proof, built);
+  }
+  await showProof(built, fresh);
+  say("Read " + fileName + ": " + Object.keys(stepsById).length + " steps, " + built.definitions.length + (built.definitions.length === 1 ? " definition." : " definitions."));
+}
+
+function showReaderOptions() {
+  let box;
+  let picker;
+  box = document.getElementById("reader-options");
+  box.hidden = !proof.generated;
+  if (!proof.generated) {
+    return;
+  }
+  picker = document.getElementById("root-picker");
+  picker.replaceChildren();
+  for (const name of proof.theorems || []) {
+    let option;
+    option = makeElement("option", "", name);
+    option.value = name;
+    picker.append(option);
+  }
+  picker.value = proof.generated.root;
+  document.getElementById("cone-only").checked = proof.generated.coneOnly;
+  document.getElementById("every-tactic").checked = proof.generated.everyTactic;
+}
+
+function rebuildFromOptions() {
+  readLean(proof.leanSource, proof.generated.fileName, {
+    root: document.getElementById("root-picker").value,
+    coneOnly: document.getElementById("cone-only").checked,
+    everyTactic: document.getElementById("every-tactic").checked
+  }, false);
+}
+
+// ----- The companion: the page's helper on the reader's own computer -----
+//
+// When proof-companion.py serves this page, it also reads Lean files from a
+// folder, saves proof files and papers into it, and runs the Lean installed
+// there. Anywhere else these requests fail quietly and the page carries on.
+
+async function findCompanion() {
+  let reply;
+  let told;
+  try {
+    reply = await fetch("companion/info", { cache: "no-store" });
+    told = reply.ok ? await reply.json() : null;
+    companion = told && told.companion === "proof-viewer" ? told : null;
+  } catch (error) {
+    companion = null;
+  }
+}
+
+async function askCompanion(path, body) {
+  let reply;
+  let told;
+  reply = await fetch(path, {
+    method: body ? "POST" : "GET",
+    cache: "no-store",
+    headers: body
+      ? { "Content-Type": "application/json", "X-Companion-Token": companion.token }
+      : { "X-Companion-Token": companion.token },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  told = await reply.json();
+  if (!reply.ok) {
+    throw new Error(told.error || "the companion answered with status " + reply.status);
+  }
+  return told;
+}
+
+function fillCompanionList(id, names, buttonId) {
+  let list;
+  list = document.getElementById(id);
+  list.replaceChildren();
+  for (const name of names) {
+    let option;
+    option = makeElement("option", "", name);
+    option.value = name;
+    list.append(option);
+  }
+  list.disabled = names.length === 0;
+  document.getElementById(buttonId).disabled = names.length === 0;
+}
+
+function showCompanion() {
+  document.getElementById("companion-box").hidden = !companion;
+  if (!companion) {
+    return;
+  }
+  document.getElementById("companion-text").textContent = "This page is running from the companion program. Folder: " + companion.folder + ". "
+    + (companion.lean ? "Lean: " + companion.lean + ". \"Check with Lean\" uses it." : "Lean was not found, so steps cannot be checked here.")
+    + " Proof files and papers are saved into the folder. Lean files are never changed.";
+  fillCompanionList("companion-lean", companion.leanFiles, "companion-read");
+  fillCompanionList("companion-proof", companion.proofFiles, "companion-open");
+  document.getElementById("download-proof").textContent = "Save the proof file in the folder";
+  document.getElementById("paper-markdown").textContent = "Save as a paper (Markdown) in the folder";
+  document.getElementById("paper-latex").textContent = "Save as a paper (LaTeX, for Lamport's pf2 package) in the folder";
+  document.getElementById("checker-address").closest(".row").hidden = true;
+  document.getElementById("checker-hint").hidden = true;
+}
+
+function baseName() {
+  let name;
+  name = proof.generated ? proof.generated.fileName : (proof.leanFile || "proof");
+  return name.replace(/\.lean$/, "");
+}
+
+// Saves a file wherever this page can: the companion's folder, the artifact
+// viewer's downloads, or an ordinary download.
+async function saveFile(fileName, text, type) {
+  let link;
+  let address;
+  if (companion) {
+    try {
+      await askCompanion("companion/save", { name: fileName, text: text });
+      await findCompanion();
+      showCompanion();
+      say("Saved " + fileName + " in " + companion.folder + ".");
+    } catch (error) {
+      say("The file wasn't saved: " + error.message);
+    }
+    return;
+  }
+  if (artifactDownloads) {
+    try {
+      await artifactDownloads.save({ filename: fileName.split("/").pop(), data: text });
+      say("Saved " + fileName + ".");
+    } catch (error) {
+      say("The file wasn't saved. Use \"Copy the proof file\" instead.");
+    }
+    return;
+  }
+  try {
+    address = URL.createObjectURL(new Blob([text], { type: type }));
+    link = document.createElement("a");
+    link.href = address;
+    link.download = fileName.split("/").pop();
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(address), 1000);
+    say("If no download started, this viewer blocks downloads: use \"Copy the proof file\" instead.");
+  } catch (error) {
+    say("The download could not start. Use \"Copy the proof file\" instead.");
+  }
+}
+
+// ----- The proof as a paper, in Lamport's layout -----
+//
+// The paper is first a list of plain blocks (title, headings, paragraphs,
+// steps, code), which is then written out twice: as Markdown, and as a page
+// to print. Steps keep Lamport's names: <level>number.
+
+function paperLabel(targetId, fromId) {
+  let number;
+  number = proof.definitions.findIndex((definition) => "def:" + definition.id === targetId) + 1;
+  if (number > 0) {
+    return (proof.definitions[number - 1].term || "the definition") + " (Definition " + number + ")";
+  }
+  if (!stepsById[targetId]) {
+    return targetId;
+  }
+  return "step " + (fromId && inScope(targetId, fromId) ? shortLabel(targetId) : chainLabel(targetId));
+}
+
+function paperWords(text, fromId) {
+  return (text || "").trim().replace(/\s*\n\s*/g, " ").replace(/\[\[([^\]]+)\]\]/g, (whole, targetId) => paperLabel(targetId, fromId));
+}
+
+function leanFor(item) {
+  let block;
+  if (item.leanText) {
+    return item.leanText;
+  }
+  block = item.lean ? leanBlocks[item.lean] : "";
+  if (block && item.leanCase) {
+    block = readLeanCase(block, item.leanCase);
+  }
+  return block || "";
+}
+
+function paperBlocks(withLean) {
+  let blocks;
+  let number;
+  let checked;
+  blocks = [];
+  function add(kind, text, depth, label) {
+    blocks.push({ kind: kind, text: text, depth: depth || 0, label: label || "" });
+  }
+  function addStep(step) {
+    let depth;
+    let head;
+    let children;
+    let used;
+    depth = stepsById[step.id].depth;
+    children = step.steps || [];
+    if ((step.claim || "").trim()) {
+      head = paperWords(step.claim, step.id);
+    } else if (step.qed) {
+      head = "Q.E.D.";
+    } else if (step.leanClaim) {
+      head = "`" + step.leanClaim.replace(/\s+/g, " ") + "` (not yet put into words)";
+    } else if (step.tag) {
+      head = "`" + step.tag + "` (not yet put into words)";
+    } else {
+      head = "(nothing written yet)";
+    }
+    add("step", head, depth, shortLabel(step.id) + ".");
+    if ((step.note || "").trim()) {
+      add("para", paperWords(step.note, step.id), depth);
+    }
+    if ((step.proof || "").trim()) {
+      add("para", (children.length > 0 ? "**Proof sketch:** " : "**Proof:** ") + paperWords(step.proof, step.id), depth);
+    } else if (children.length === 0) {
+      add("para", "**Proof:** (not yet explained)", depth);
+    }
+    used = (step.uses || []).filter((target) => targetExists(target));
+    if (used.length > 0) {
+      add("para", "Uses " + used.map((target) => paperLabel(target, step.id)).join(", ") + ".", depth);
+    }
+    if (withLean && children.length === 0 && leanFor(step)) {
+      add("code", leanFor(step), depth);
+    }
+    for (const child of children) {
+      addStep(child);
+    }
+  }
+  add("title", proof.title || "A proof");
+  if ((proof.credits || "").trim()) {
+    add("para", proof.credits.trim());
+  }
+  if ((proof.setting || []).length > 0) {
+    add("heading", proof.settingTitle || "Background");
+    for (const paragraph of proof.setting) {
+      add("para", paperWords(paragraph, null));
+    }
+  }
+  if (proof.definitions.length > 0) {
+    add("heading", "Definitions");
+    number = 0;
+    for (const definition of proof.definitions) {
+      number += 1;
+      add("para", "**Definition " + number + " (" + (definition.term || definition.leanName || definition.id) + ").** " + (paperWords(definition.text, null) || "(not yet put into words)"));
+      if (withLean && leanFor(definition)) {
+        add("code", leanFor(definition));
+      }
+    }
+  }
+  add("heading", "Theorem");
+  add("para", "**Theorem.** " + (paperWords(proof.theorem.text, null) || (proof.theorem.leanText ? "`" + proof.theorem.leanText.replace(/\s+/g, " ") + "` (not yet put into words)" : "(not yet put into words)")));
+  for (const item of proof.theorem.items || []) {
+    add("item", paperWords(item, null));
+  }
+  if (withLean && leanFor(proof.theorem)) {
+    add("code", leanFor(proof.theorem));
+  }
+  add("heading", "Proof");
+  for (const step of proof.steps) {
+    addStep(step);
+  }
+  if ((proof.sources || []).length > 0) {
+    add("heading", "Sources");
+    for (const source of proof.sources) {
+      add("item", source.url ? source.text + " " + source.url : source.text);
+    }
+  }
+  if ((proof.licences || []).length > 0) {
+    add("heading", "Licences");
+    for (const licence of proof.licences) {
+      add("item", [licence.name, licence.covers].concat(licence.notices || []).filter((part) => part).join(" "));
+    }
+  }
+  add("heading", "About this paper");
+  checked = proof.checkedWith
+    ? "The proof file says its Lean code was checked with " + proof.checkedWith + "."
+    : "The proof file doesn't say whether its Lean code has been checked.";
+  add("para", checked + " The words are explanations written for people, and nothing checks them.");
+  add("para", "The steps are numbered as in Leslie Lamport's \"How to Write a 21st Century Proof\": step \u27E82\u27E93 is the third step at the second level. The paper was set out by the Proof Workbench.");
+  return blocks;
+}
+
+function paperMarkdown(blocks) {
+  let lines;
+  lines = [];
+  for (const block of blocks) {
+    let pad;
+    if (block.kind === "title") {
+      lines.push("# " + block.text, "");
+    } else if (block.kind === "heading") {
+      lines.push("## " + block.text, "");
+    } else if (block.kind === "item") {
+      lines.push("- " + block.text);
+    } else if (block.kind === "step") {
+      lines.push("  ".repeat(block.depth - 1) + "- **" + block.label + "** " + block.text, "");
+    } else if (block.kind === "code") {
+      pad = "  ".repeat(block.depth);
+      lines.push(pad + "```lean");
+      for (const codeLine of block.text.split("\n")) {
+        lines.push(pad + codeLine);
+      }
+      lines.push(pad + "```", "");
+    } else {
+      lines.push("  ".repeat(block.depth) + block.text, "");
+    }
+    if (block.kind !== "item" && lines.length > 1 && lines[lines.length - 1] !== "") {
+      lines.push("");
+    }
+  }
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").replace(/(\n- [^\n]*)\n(?=## )/g, "$1\n\n");
+}
+
+// ----- The paper in LaTeX, for Lamport's own pf2 package -----
+//
+// pf2 numbers the steps itself. A step is \step{label}{text}, followed by a
+// proof environment that holds its proof; \stepref{label} names a step that
+// is in scope, and \qedstep is the closing step of a level.
+
+const TEX_SYMBOLS = {
+  "\u03C0": "\\pi", "\u2260": "\\ne", "\u2264": "\\le", "\u2265": "\\ge", "\u2192": "\\to", "\u2208": "\\in",
+  "\u2115": "\\mathbb{N}", "\u2124": "\\mathbb{Z}", "\u211D": "\\mathbb{R}", "\u2102": "\\mathbb{C}", "\u00D7": "\\times",
+  "\u27E8": "\\langle", "\u27E9": "\\rangle", "\u2203": "\\exists", "\u2200": "\\forall", "\u2227": "\\land", "\u2228": "\\lor"
+};
+
+function texPlain(text) {
+  return text
+    .replace(/[\\{}]/g, (found) => (found === "\\" ? "\\textbackslash " : "\\" + found))
+    .replace(/\\textbackslash /g, "\\textbackslash{}")
+    .replace(/[&%#_]/g, (found) => "\\" + found)
+    .replace(/~/g, "\\textasciitilde{}")
+    .replace(/\^/g, "\\textasciicircum{}")
+    .replace(/[\u03C0\u2260\u2264\u2265\u2192\u2208\u2115\u2124\u211D\u2102\u00D7\u27E8\u27E9\u2203\u2200\u2227\u2228]/g, (found) => "$" + TEX_SYMBOLS[found] + "$");
+}
+
+function texRef(targetId, fromId) {
+  let number;
+  number = proof.definitions.findIndex((definition) => "def:" + definition.id === targetId) + 1;
+  if (number > 0) {
+    return texPlain(proof.definitions[number - 1].term || "the definition") + " (Definition~" + number + ")";
+  }
+  if (!stepsById[targetId]) {
+    return texPlain(targetId);
+  }
+  if (fromId && inScope(targetId, fromId) && !stepsById[targetId].step.qed) {
+    return "step~\\stepref{" + targetId + "}";
+  }
+  // pf2 can name only the steps in scope, so a step elsewhere is named by the
+  // chain of steps that leads to it, as the page names it.
+  return "step~$" + chainLabel(targetId).replace(/\u27E8/g, "\\langle ").replace(/\u27E9/g, "\\rangle ").replace(/ \u203A /g, "\\;\\rhd\\;") + "$";
+}
+
+// Maths between dollar signs is left alone; everything else is made safe for LaTeX.
+function texWords(text, fromId) {
+  let out;
+  out = "";
+  for (const piece of (text || "").trim().replace(/\s*\n\s*/g, " ").split(/(\$[^$]+\$|`[^`]+`|\*\*[^*]+\*\*|\[\[[^\]]+\]\])/)) {
+    if (piece.startsWith("$") && piece.endsWith("$") && piece.length > 2) {
+      out += piece;
+    } else if (piece.startsWith("`") && piece.endsWith("`") && piece.length > 2) {
+      out += "\\texttt{" + texPlain(piece.slice(1, -1)) + "}";
+    } else if (piece.startsWith("**") && piece.endsWith("**") && piece.length > 4) {
+      out += "\\textbf{" + texPlain(piece.slice(2, -2)) + "}";
+    } else if (piece.startsWith("[[") && piece.endsWith("]]")) {
+      out += texRef(piece.slice(2, -2), fromId);
+    } else {
+      out += texPlain(piece);
+    }
+  }
+  return out;
+}
+
+function paperLatex(withLean) {
+  let lines;
+  let number;
+  lines = [];
+  function addLean(item) {
+    if (withLean && leanFor(item) && !leanFor(item).includes("\\end{verbatim}")) {
+      lines.push("{\\footnotesize", "\\begin{verbatim}", leanFor(item), "\\end{verbatim}", "}");
+    }
+  }
+  function addStep(step) {
+    let children;
+    let head;
+    let used;
+    children = step.steps || [];
+    if ((step.claim || "").trim()) {
+      head = texWords(step.claim, step.id);
+    } else if (step.leanClaim || step.tag) {
+      head = "\\texttt{" + texPlain((step.leanClaim || step.tag).replace(/\s+/g, " ")) + "} (not yet put into words)";
+    } else {
+      head = "(nothing written yet)";
+    }
+    lines.push(step.qed && !(step.claim || "").trim() ? "\\qedstep" : "\\step{" + step.id + "}{" + head + "}");
+    lines.push("\\begin{proof}");
+    if ((step.note || "").trim()) {
+      lines.push(texWords(step.note, step.id), "");
+    }
+    if ((step.proof || "").trim()) {
+      lines.push((children.length > 0 ? "\\pfsketch\\ " : "\\pf\\ ") + texWords(step.proof, step.id));
+    } else if (children.length === 0) {
+      lines.push("\\pf\\ (not yet explained)");
+    }
+    used = (step.uses || []).filter((target) => targetExists(target));
+    if (used.length > 0) {
+      lines.push("", "Uses " + used.map((target) => texRef(target, step.id)).join(", ") + ".");
+    }
+    if (children.length === 0) {
+      addLean(step);
+    }
+    for (const child of children) {
+      addStep(child);
+    }
+    lines.push("\\end{proof}");
+  }
+  lines.push(
+    "% A structured proof, set out for Leslie Lamport's pf2 package.",
+    "% Put pf2.sty beside this file: https://lamport.azurewebsites.net/latex/pf2.sty",
+    "% If the paper includes Lean code, compile it with XeLaTeX or LuaLaTeX,",
+    "% because Lean uses symbols that pdfLaTeX cannot print as they stand.",
+    "\\documentclass[11pt]{article}",
+    "\\usepackage{amsmath,amssymb}",
+    "\\usepackage{iftex}",
+    "\\ifPDFTeX",
+    "  \\usepackage[T1]{fontenc}",
+    "\\else",
+    "  \\usepackage{fontspec}",
+    "  \\IfFontExistsTF{DejaVu Sans Mono}{\\setmonofont{DejaVu Sans Mono}[Scale=0.85]}{}",
+    "\\fi",
+    "\\usepackage{url}",
+    "\\usepackage{pf2}",
+    "\\title{" + texWords(proof.title || "A proof", null) + "}",
+    "\\author{}",
+    "\\date{}",
+    "\\begin{document}",
+    "\\maketitle",
+    ""
+  );
+  if ((proof.credits || "").trim()) {
+    lines.push("\\noindent " + texWords(proof.credits, null), "");
+  }
+  if ((proof.setting || []).length > 0) {
+    lines.push("\\section*{" + texWords(proof.settingTitle || "Background", null) + "}", "");
+    for (const paragraph of proof.setting) {
+      lines.push(texWords(paragraph, null), "");
+    }
+  }
+  if (proof.definitions.length > 0) {
+    lines.push("\\section*{Definitions}", "");
+    number = 0;
+    for (const definition of proof.definitions) {
+      number += 1;
+      lines.push("\\noindent\\textbf{Definition " + number + " (" + texPlain(definition.term || definition.leanName || definition.id) + ").} " + (texWords(definition.text, null) || "(not yet put into words)"), "");
+      addLean(definition);
+      lines.push("");
+    }
+  }
+  lines.push("\\section*{Theorem}", "");
+  lines.push("\\noindent\\textbf{Theorem.} " + (texWords(proof.theorem.text, null) || (proof.theorem.leanText ? "\\texttt{" + texPlain(proof.theorem.leanText.replace(/\s+/g, " ")) + "} (not yet put into words)" : "(not yet put into words)")), "");
+  if ((proof.theorem.items || []).length > 0) {
+    lines.push("\\begin{itemize}");
+    for (const item of proof.theorem.items) {
+      lines.push("\\item " + texWords(item, null));
+    }
+    lines.push("\\end{itemize}", "");
+  }
+  addLean(proof.theorem);
+  lines.push("", "\\section*{Proof}", "", "\\begin{proof}");
+  for (const step of proof.steps) {
+    addStep(step);
+  }
+  lines.push("\\end{proof}", "");
+  if ((proof.sources || []).length > 0) {
+    lines.push("\\section*{Sources}", "", "\\begin{itemize}");
+    for (const source of proof.sources) {
+      lines.push("\\item " + texWords(source.text, null) + (source.url ? " \\url{" + source.url + "}" : ""));
+    }
+    lines.push("\\end{itemize}", "");
+  }
+  if ((proof.licences || []).length > 0) {
+    lines.push("\\section*{Licences}", "", "\\begin{itemize}");
+    for (const licence of proof.licences) {
+      lines.push("\\item " + texWords([licence.name, licence.covers].concat(licence.notices || []).filter((part) => part).join(" "), null));
+    }
+    lines.push("\\end{itemize}", "");
+  }
+  lines.push("\\section*{About this paper}", "");
+  lines.push(texWords((proof.checkedWith
+    ? "The proof file says its Lean code was checked with " + proof.checkedWith + "."
+    : "The proof file doesn't say whether its Lean code has been checked.") + " The words are explanations written for people, and nothing checks them.", null), "");
+  lines.push("The proof is set out with Leslie Lamport's pf2 package, in the style of his ``How to Write a 21st Century Proof''. The source was written by the Proof Workbench.", "", "\\end{document}", "");
+  return lines.join("\n");
+}
+
+function paperInline(text, into) {
+  for (const piece of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+    if (piece.startsWith("**") && piece.endsWith("**") && piece.length > 4) {
+      into.append(makeElement("strong", "", piece.slice(2, -2)));
+    } else if (piece.startsWith("`") && piece.endsWith("`") && piece.length > 2) {
+      into.append(makeElement("code", "", piece.slice(1, -1)));
+    } else {
+      into.append(piece);
+    }
+  }
+}
+
+function paperPage(blocks, container) {
+  let list;
+  container.replaceChildren();
+  list = null;
+  for (const block of blocks) {
+    let element;
+    if (block.kind === "item") {
+      if (!list) {
+        list = document.createElement("ul");
+        container.append(list);
+      }
+      element = document.createElement("li");
+      paperInline(block.text, element);
+      list.append(element);
+      continue;
+    }
+    list = null;
+    if (block.kind === "title") {
+      element = makeElement("h1", "", block.text);
+      element.tabIndex = -1;
+    } else if (block.kind === "heading") {
+      element = makeElement("h2", "", block.text);
+    } else if (block.kind === "code") {
+      element = makeElement("pre", "", block.text);
+    } else {
+      element = makeElement("p", block.kind === "step" ? "paper-step" : "");
+      if (block.kind === "step") {
+        element.append(makeElement("strong", "", block.label + " "));
+      }
+      paperInline(block.text, element);
+    }
+    // A step sits one indent in for each level; what belongs to it sits one further.
+    element.style.marginLeft = (block.kind === "step" ? (block.depth - 1) * 1.4 : block.depth * 1.4) + "em";
+    container.append(element);
+  }
+}
+
+function proofFileText() {
+  return JSON.stringify(proof, null, 2);
+}
+
+function saveDraft() {
+  try {
+    localStorage.setItem(DRAFT_KEY, proofFileText());
+  } catch (error) {
+    // The draft is a convenience; the proof file is what you keep.
+  }
+}
+
+async function loadEntry(entry) {
+  let text;
+  document.getElementById("status").hidden = false;
+  document.getElementById("status").textContent = "Loading the proof\u2026";
+  try {
+    text = await loadText(entry.file);
+    if (entry.file.endsWith(".lean")) {
+      await readLean(text, entry.file, {}, true);
+    } else {
+      await showProof(JSON.parse(text), true);
+    }
+  } catch (error) {
+    document.getElementById("status").textContent = "The proof could not be loaded. " + error.message;
+  }
+}
+
+// The page's own name for a proof, used after the # in its address.
+function proofName(entry) {
+  return entry.file.replace("-proof.json", "").replace(".lean", "");
+}
+
+function init(kept) {
   let picker;
   let chosen;
+  let draft;
+  editing = false;
   picker = document.getElementById("proof-picker");
   for (const entry of PROOFS) {
     let option;
@@ -725,13 +2186,14 @@ function init() {
   chosen = PROOFS.find((entry) => "#" + proofName(entry) === location.hash) || PROOFS[0];
   picker.value = chosen.file;
   document.getElementById("picker-row").hidden = false;
+  document.getElementById("workbench").hidden = false;
   picker.addEventListener("change", () => {
     try {
       location.hash = proofName(PROOFS.find((entry) => entry.file === picker.value));
     } catch (error) {
       // The address can't always be changed; the proof still loads.
     }
-    start(picker.value);
+    loadEntry(PROOFS.find((entry) => entry.file === picker.value));
   });
   document.getElementById("open-lean").addEventListener("change", (event) => {
     for (const details of document.querySelectorAll("details.lean")) {
@@ -743,10 +2205,171 @@ function init() {
     previous = visited.pop();
     goTo(previous, null);
   });
-  start(chosen.file);
+  document.getElementById("edit-toggle").addEventListener("click", (event) => {
+    editing = !editing;
+    event.currentTarget.setAttribute("aria-pressed", String(editing));
+    event.currentTarget.textContent = editing ? "Finish editing" : "Edit explanations";
+    say(editing ? "Open a step to write its explanation. Your words are kept in this browser as a draft; copy or download the proof file to keep them." : "");
+    render();
+  });
+  document.getElementById("lean-file").addEventListener("change", async (event) => {
+    let file;
+    file = event.target.files[0];
+    if (file) {
+      await readLean(await file.text(), file.name, {}, true);
+    }
+    event.target.value = "";
+  });
+  document.getElementById("proof-file").addEventListener("change", async (event) => {
+    let file;
+    file = event.target.files[0];
+    if (file) {
+      try {
+        await showProof(JSON.parse(await file.text()), true);
+        say("Opened " + file.name + ".");
+      } catch (error) {
+        say("That file isn't a proof file this page can read. " + error.message);
+      }
+    }
+    event.target.value = "";
+  });
+  document.getElementById("paste-build").addEventListener("click", () => {
+    readLean(document.getElementById("lean-paste").value, "pasted.lean", {}, true);
+  });
+  for (const id of ["root-picker", "cone-only", "every-tactic"]) {
+    document.getElementById(id).addEventListener("change", rebuildFromOptions);
+  }
+  document.getElementById("copy-proof").addEventListener("click", async () => {
+    let fallback;
+    fallback = document.getElementById("copy-fallback");
+    try {
+      await navigator.clipboard.writeText(proofFileText());
+      fallback.hidden = true;
+      say("The proof file is on the clipboard. Paste it into a file whose name ends in .json.");
+    } catch (error) {
+      fallback.hidden = false;
+      fallback.value = proofFileText();
+      fallback.focus();
+      fallback.select();
+      say("This browser wouldn't copy for the page, so the proof file is in the box below: select all of it and copy.");
+    }
+  });
+  document.getElementById("download-proof").addEventListener("click", () => {
+    saveFile(baseName() + "-proof.json", proofFileText(), "application/json");
+  });
+  document.getElementById("paper-markdown").addEventListener("click", () => {
+    saveFile(baseName() + "-paper.md", paperMarkdown(paperBlocks(document.getElementById("paper-lean").checked)), "text/markdown");
+  });
+  document.getElementById("paper-latex").addEventListener("click", () => {
+    saveFile(baseName() + "-paper.tex", paperLatex(document.getElementById("paper-lean").checked), "application/x-tex");
+  });
+  document.getElementById("paper-show").addEventListener("click", async () => {
+    paperPage(paperBlocks(document.getElementById("paper-lean").checked), document.getElementById("paper-text"));
+    document.getElementById("paper").hidden = false;
+    document.body.classList.add("paper-mode");
+    // A saved PDF takes its title from the page's title.
+    pageTitle = document.title;
+    document.title = proof.title || "A proof";
+    await typeset([document.getElementById("paper-text")]);
+    window.scrollTo(0, 0);
+    document.querySelector("#paper-text h1").focus();
+  });
+  document.getElementById("paper-print").addEventListener("click", () => window.print());
+  document.getElementById("paper-back").addEventListener("click", () => {
+    document.body.classList.remove("paper-mode");
+    document.title = pageTitle;
+    document.getElementById("paper").hidden = true;
+    document.getElementById("paper-show").focus();
+  });
+  document.getElementById("companion-read").addEventListener("click", async () => {
+    let name;
+    name = document.getElementById("companion-lean").value;
+    try {
+      await readLean((await askCompanion("companion/file?name=" + encodeURIComponent(name))).text, name, {}, true);
+    } catch (error) {
+      say("That file could not be read: " + error.message);
+    }
+  });
+  document.getElementById("companion-open").addEventListener("click", async () => {
+    let name;
+    name = document.getElementById("companion-proof").value;
+    try {
+      await showProof(JSON.parse((await askCompanion("companion/file?name=" + encodeURIComponent(name))).text), true);
+      say("Opened " + name + ".");
+    } catch (error) {
+      say("That file isn't a proof file this page can read. " + error.message);
+    }
+  });
+  findCompanion().then(showCompanion);
+
+  try {
+    document.getElementById("checker-address").value = localStorage.getItem(CHECKER_KEY) || "";
+  } catch (error) {
+    // Without storage the address is simply typed again next time.
+  }
+  document.getElementById("checker-address").addEventListener("change", (event) => {
+    try {
+      localStorage.setItem(CHECKER_KEY, event.target.value.trim());
+    } catch (error) {
+      // As above.
+    }
+  });
+  document.getElementById("ai-use").addEventListener("toggle", async (event) => {
+    let box;
+    box = document.getElementById("ai-use-text");
+    if (!event.target.open || box.dataset.loaded) {
+      return;
+    }
+    try {
+      renderMarkdown(await loadText("ai-use-statement.md"), box);
+      box.dataset.loaded = "yes";
+    } catch (error) {
+      box.textContent = "The statement could not be loaded. " + error.message;
+    }
+  });
+
+  artifactDownloads = null;
+  if (window.claude && window.claude.use) {
+    window.claude.use("downloads").then((found) => {
+      artifactDownloads = found;
+    }).catch(() => {});
+  }
+
+  if (kept && kept.proof) {
+    editing = Boolean(kept.editing);
+    showProof(kept.proof, true);
+    return;
+  }
+  try {
+    draft = localStorage.getItem(DRAFT_KEY);
+  } catch (error) {
+    draft = null;
+  }
+  if (draft) {
+    let restore;
+    restore = makeElement("button", "quiet", "Open the draft kept in this browser");
+    restore.type = "button";
+    restore.addEventListener("click", async () => {
+      try {
+        await showProof(JSON.parse(draft), true);
+        say("Opened your draft.");
+      } catch (error) {
+        say("The draft could not be opened.");
+      }
+    });
+    document.getElementById("paste-box").before(makeElement("div", "row", restore));
+  }
+  loadEntry(chosen);
 }
 
-init();
+// If the page is reloaded under the reader (a new version arrives), keep the
+// proof being worked on.
+if (window.claude && window.claude.hot && window.claude.hot.ready) {
+  window.claude.hot.snapshot(() => ({ proof: proof, editing: editing }));
+  window.claude.hot.ready(init);
+} else {
+  init({});
+}
 </script>
 </body>
 </html>

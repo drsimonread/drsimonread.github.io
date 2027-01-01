@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting up the companion on Linux | Proof Workbench</title>
+<style>
+:root { --navy: #00205C; --red: #D0343A; --gold: #F3C10D; --grey: #D6D1CA; --text: #1B1B1B; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; color: var(--text); font: 1.0625rem/1.6 Arial, Helvetica, sans-serif; }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--navy); color: #FFFFFF; padding: .5rem 1rem; }
+.skip:focus { left: 1rem; z-index: 2; }
+header.bar, footer.bar { background: var(--navy); color: #FFFFFF; }
+nav.pages { max-width: 46rem; margin: 0 auto; padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+nav.pages a { color: #FFFFFF; text-decoration: underline; text-underline-offset: .2em; }
+nav.pages a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+nav.pages .here { font-weight: bold; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1, h2, h3, h4, h5, h6 { color: var(--navy); line-height: 1.25; margin: 1.8em 0 .5em; }
+h1 { font-size: 1.9rem; border-bottom: 2px solid var(--navy); padding-bottom: .3rem; margin-top: .6em; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.2rem; } h4, h5, h6 { font-size: 1.05rem; }
+a { color: var(--red); } a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
+code, pre, kbd { font-family: Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace; font-size: .92em; }
+:not(pre) > code { color: var(--navy); background: #F2F0ED; padding: .05em .25em; border-radius: 3px; }
+pre { background: #F2F0ED; color: var(--navy); border-left: 4px solid var(--navy); padding: .8rem 1rem; overflow-x: auto; line-height: 1.45; }
+blockquote { margin: 1em 0; padding: .2em 1em; border-left: 4px solid var(--grey); }
+figure, p > img { margin: 1.4em 0; } img { max-width: 100%; height: auto; }
+figcaption { font-size: .95em; }
+table { border-collapse: collapse; margin: 1.2em 0; width: 100%; }
+th, td { border: 1px solid #847870; padding: .35rem .6rem; text-align: left; vertical-align: top; }
+th { background: var(--navy); color: #FFFFFF; }
+.footnotes { font-size: .95em; border-top: 1px solid var(--grey); margin-top: 3em; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body { background: #FFFFFF; color: var(--text); }
+}
+@media print { header.bar, footer.bar, .skip { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to the text</a>
+<header class="bar"><nav class="pages" aria-label="Pages"><a href="index.html">Contents</a> <a href="set-up-companion-windows.html" rel="prev">Previous: Setting up the companion on Windows</a></nav></header>
+<main id="content">
+<h1 id="setting-up-the-companion-on-linux">Setting up the companion on Linux</h1>
+<p>The Proof Workbench runs in a web browser with nothing to install. The "companion" is a small program that runs the workbench from your own computer instead, so that it can save your work into a folder and check proof steps with your own copy of Lean. Think of the workbench as a desk, and the companion as the assistant who fetches files and takes your questions to Lean. This guide installs what the companion needs, starts it, and "shakes down" the result by having Lean catch a deliberate mistake. No prior technical experience is needed.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need a computer running a recent Linux, an internet connection and about 2 GB of free disk space. The commands in this guide are for Ubuntu and other systems that use <code>apt</code>; on another system, use its own package manager where this guide says <code>apt</code>.</p>
+<p>This guide is a draft. Its steps follow the official instructions for each tool, but they have not yet been run on a real Linux computer from start to finish. If a step doesn't match what you see, tell Simon.</p>
+<p>Only Part 2 (Lean) is needed for checking steps. Without Lean, the companion still opens the workbench, saves into your folder and makes papers.</p>
+<h2 id="part-1-make-sure-python-is-installed">Part 1: Make sure Python is installed</h2>
+<p>The companion is written in Python, a programming language. You will not need to learn it; it only has to be there.</p>
+<h3 id="step-1-open-terminal">Step 1: Open Terminal</h3>
+<ol type="1">
+<li>Press <strong>Ctrl+Alt+T</strong>. A window called Terminal opens, in which you type commands.</li>
+<li>If nothing opens, find <strong>Terminal</strong> in your applications menu and open it from there.</li>
+</ol>
+<h3 id="step-2-check-whether-python-is-already-installed">Step 2: Check whether Python is already installed</h3>
+<ol type="1">
+<li><p>Type <code>python3 --version</code> and press <strong>Enter</strong>.</p></li>
+<li><p>If you see something like <code>Python 3.xx.x</code>, Python is installed. Skip to Step 4.</p></li>
+<li><p>If you see <code>command not found</code>, continue to Step 3.</p></li>
+</ol>
+<h3 id="step-3-install-python">Step 3: Install Python</h3>
+<ol type="1">
+<li>Type <code>sudo apt update</code> and press <strong>Enter</strong>. (<code>sudo</code> means "do this as the administrator".)</li>
+<li>Type your password and press <strong>Enter</strong>. The screen shows nothing as you type, which is normal.</li>
+<li>Type <code>sudo apt install python3</code> and press <strong>Enter</strong>.</li>
+<li>Type <code>Y</code> and press <strong>Enter</strong> if you are asked whether to continue.</li>
+<li>Type <code>python3 --version</code> and press <strong>Enter</strong>. You should now see something like <code>Python 3.xx.x</code>.</li>
+</ol>
+<h2 id="part-2-install-lean">Part 2: Install Lean</h2>
+<p>Lean is installed by a small program called "elan", which fetches Lean and keeps it up to date. Think of elan as the delivery van: you will not need to learn it.</p>
+<h3 id="step-4-check-whether-lean-is-already-installed">Step 4: Check whether Lean is already installed</h3>
+<ol type="1">
+<li>Type <code>lean --version</code> and press <strong>Enter</strong>.</li>
+<li>If you see something like <code>Lean (version 4.xx.x</code>, Lean is installed. Skip to Step 7.</li>
+<li>If you see <code>command not found</code>, continue to Step 5.</li>
+</ol>
+<h3 id="step-5-install-elan">Step 5: Install elan</h3>
+<ol type="1">
+<li><p>Type <code>sudo apt install curl git</code> and press <strong>Enter</strong>. These are two tools that elan and Lean use.</p></li>
+<li><p>Type your password if you are asked for it, and press <strong>Enter</strong>.</p></li>
+<li><p>Type the following command and press <strong>Enter</strong>. It downloads elan's installer and runs it.</p>
+<pre><code>curl https://elan.lean-lang.org/elan-init.sh -sSf | sh</code></pre></li>
+<li><p>Type <code>1</code> and press <strong>Enter</strong> when the installer asks how to proceed. This accepts its standard installation.</p></li>
+<li><p>Wait for the installer to finish.</p></li>
+<li><p>Type <code>source $HOME/.elan/env</code> and press <strong>Enter</strong>. This tells the window you have open where Lean now is.</p></li>
+</ol>
+<h3 id="step-6-confirm-lean-installed-correctly">Step 6: Confirm Lean installed correctly</h3>
+<ol type="1">
+<li>Type <code>lean --version</code> and press <strong>Enter</strong>.</li>
+<li>Wait. The first time, elan downloads Lean itself, which can take a few minutes.</li>
+<li>You should see something like <code>Lean (version 4.xx.x</code>, followed by more details.</li>
+</ol>
+<p>If you do not, go to <strong>If something goes wrong</strong> at the end of this guide.</p>
+<h2 id="part-3-get-the-proof-workbench">Part 3: Get the Proof Workbench</h2>
+<h3 id="step-7-download-the-workbench">Step 7: Download the workbench</h3>
+<ol type="1">
+<li>Open your web browser.</li>
+<li>Go to the <a href="https://drsimonread.github.io/proof-viewer/proof-workbench.zip">Proof Workbench download</a>. The file <code>proof-workbench.zip</code> downloads. A "zip" is a folder squeezed into one file.</li>
+</ol>
+<h3 id="step-8-unpack-it">Step 8: Unpack it</h3>
+<ol type="1">
+<li>Type <code>cd ~/Documents</code> in Terminal and press <strong>Enter</strong>. (<code>cd</code> means "change directory", and <code>~</code> stands for your own home folder.)</li>
+<li>Type <code>unzip ~/Downloads/proof-workbench.zip</code> and press <strong>Enter</strong>. A folder named <code>ProofWorkbench</code> appears in <strong>Documents</strong>.</li>
+<li>If you see <code>unzip: command not found</code>, type <code>sudo apt install unzip</code>, press <strong>Enter</strong>, and repeat the line above.</li>
+</ol>
+<h2 id="part-4-shake-down-your-installation">Part 4: Shake down your installation</h2>
+<p>A "shakedown" is a test run: you use new equipment on something small before you rely on it. Ours is to have Lean catch a mistake that we make on purpose.</p>
+<h3 id="step-9-start-the-companion">Step 9: Start the companion</h3>
+<ol type="1">
+<li>Type <code>cd ~/Documents/ProofWorkbench</code> in Terminal and press <strong>Enter</strong>.</li>
+<li>Type <code>python3 proof-companion.py</code> and press <strong>Enter</strong>.</li>
+<li>Read what it prints. You should see <code>Proof Workbench companion</code>, a line beginning <code>Lean:</code> with a version number, and a line beginning <code>Page:</code>.</li>
+<li>Wait for your web browser to open the workbench at the address <code>http://127.0.0.1:8203/</code>. That address means "this computer": nothing is being sent over the internet.</li>
+</ol>
+<p>Leave the Terminal window open. The companion runs for as long as it is open.</p>
+<h3 id="step-10-read-the-example">Step 10: Read the example</h3>
+<ol type="1">
+<li>Find the box headed <strong>On this computer</strong> on the page. It names your folder and your Lean.</li>
+<li>Choose <code>even-numbers.lean</code> from the list labelled <strong>Lean file:</strong>.</li>
+<li>Click <strong>Read it</strong>. An outline of three steps appears.</li>
+</ol>
+<h3 id="step-11-make-a-mistake-on-purpose">Step 11: Make a mistake on purpose</h3>
+<ol type="1">
+<li>Click <strong>Edit explanations</strong>.</li>
+<li>Open step ⟨1⟩1, and inside it open step ⟨2⟩3.</li>
+<li>Find the box labelled <strong>This step's Lean</strong>.</li>
+<li>Change the word <code>omega</code> on its last line to <code>exact foo</code>.</li>
+<li>Click <strong>Check with Lean</strong>.</li>
+<li>Wait for the message to change. You should see <strong>Lean found 1 error</strong>, and under it <strong>In your step, line 3</strong> with a message about an unknown identifier <code>foo</code>.</li>
+</ol>
+<p>If you saw that, Lean, the companion and the workbench are working together.</p>
+<h3 id="step-12-put-it-right-and-stop">Step 12: Put it right and stop</h3>
+<ol type="1">
+<li>Click <strong>Put it back</strong>.</li>
+<li>Click <strong>Check with Lean</strong> again. You should see <strong>Lean found no errors</strong>.</li>
+<li>Click the Terminal window.</li>
+<li>Press <strong>Ctrl+C</strong> to stop the companion.</li>
+</ol>
+<h2 id="part-5-clean-up-after-yourself">Part 5: Clean up after yourself</h2>
+<h3 id="step-13-delete-the-download">Step 13: Delete the download</h3>
+<ol type="1">
+<li>Type <code>rm ~/Downloads/proof-workbench.zip</code> and press <strong>Enter</strong>. (<code>rm</code> removes a file, and does not ask first.)</li>
+</ol>
+<p>Do not delete the <code>ProofWorkbench</code> folder in <strong>Documents</strong>: it is the workbench.</p>
+<h2 id="using-the-companion-from-now-on">Using the companion from now on</h2>
+<p>The companion works in whichever folder you start it from. To work on your own Lean files, start it in their folder.</p>
+<ol type="1">
+<li><p>Open Terminal.</p></li>
+<li><p>Type <code>cd</code> followed by a space and the folder that holds your Lean files, for example <code>cd ~/Documents/MyProofs</code>, and press <strong>Enter</strong>.</p></li>
+<li><p>Type the following command and press <strong>Enter</strong>.</p>
+<pre><code>python3 ~/Documents/ProofWorkbench/proof-companion.py</code></pre></li>
+<li><p>Work in the page that opens.</p></li>
+<li><p>Press <strong>Ctrl+C</strong> in the Terminal window when you have finished.</p></li>
+</ol>
+<p>For proofs that use Mathlib, start the companion in the Lean project's own folder (the one that holds a file named <code>lakefile.toml</code> or <code>lakefile.lean</code>). The companion never changes a Lean file.</p>
+<h2 id="if-something-goes-wrong">If something goes wrong</h2>
+<p><strong><code>lean: command not found</code> in Step 6.</strong> Type <code>source $HOME/.elan/env</code> and press <strong>Enter</strong>, then try again. If that works, close Terminal and open it again, so that every new window knows where Lean is.</p>
+<p><strong>The companion prints <code>Lean: not found</code>.</strong> The window you started it from does not know where Lean is. Stop the companion, do Step 6 again in that window, and start it again.</p>
+<p><strong>The companion prints an error that ends <code>Address already in use</code>.</strong> A companion is already running, perhaps in another window. Use that one, or stop it first.</p>
+<p><strong>The browser does not open.</strong> Open it yourself and go to <code>http://127.0.0.1:8203/</code>.</p>
+<p><strong>"Lean did not check the file" in Step 11.</strong> Read the reason in brackets. If it says that Lean took too long, try again: the first check is the slowest. If it says anything else, copy the message and send it to Simon, because this is the part of the companion that has been tested least.</p>
+<h2 id="what-to-do-next">What to do next</h2>
+<p>Work through <a href="outline-a-lean-file.html">Making an outline from a Lean file</a>, and then <a href="check-a-step.html">Changing a step and checking it with Lean</a>.</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="https://lean-lang.org/install/manual">Lean's official manual installation instructions</a></li>
+<li><a href="https://lean-lang.org/install/">Lean's recommended installation, through Visual Studio Code</a></li>
+</ul>
+<p>Prepared with the assistance of Claude Fable 5.2, an AI model from Anthropic.</p>
+
+</main>
+<footer class="bar"><nav class="pages" aria-label="Pages, again"><a href="index.html">Contents</a> <a href="set-up-companion-windows.html" rel="prev">Previous: Setting up the companion on Windows</a></nav></footer>
+</body>
+</html>
